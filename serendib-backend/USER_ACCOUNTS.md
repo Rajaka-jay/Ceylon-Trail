@@ -12,10 +12,11 @@ Passwords are hashed with bcrypt before storage. Admin sign-in remains separate 
 
 ## Deployment setup
 
-1. Deploy `serendib-backend` as a Node.js service with a reachable HTTPS URL.
-2. Configure its `DATABASE_URL` and a private `JWT_SECRET` in the backend host.
-3. Apply the Prisma migration during deployment with `npx prisma migrate deploy`.
-4. In the GitHub repository, add the Actions repository variable `VITE_API_URL` with the public API root ending in `/api`, for example `https://api.example.com/api`.
-5. Run the GitHub Pages deployment workflow again so the frontend is built with the API address.
+1. In Render, create a new Blueprint from this repository and apply the root `render.yaml`. It creates the Node.js API and PostgreSQL database in Singapore, generates a private `JWT_SECRET`, applies migrations and seeds the initial public destination data during the build.
+2. After the service is live, open `https://<your-service>.onrender.com/api/health` and confirm it returns a successful response.
+3. In the GitHub repository, go to **Settings → Secrets and variables → Actions → Variables** and add `VITE_API_URL` with the service URL ending in `/api`, for example `https://ceylon-trail-api.onrender.com/api`.
+4. Run the **Deploy Ceylon Trail to GitHub Pages** workflow again so the frontend is built with the API address.
+
+The Blueprint uses Render's free plans for a demo. Free web services can spin down when idle, and free PostgreSQL databases are temporary; do not use this setup for traveler accounts that need durable storage. Upgrade the Render service and database before relying on persisted accounts. To enable the separate administrator login, configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` on the backend service and redeploy.
 
 Do not put `JWT_SECRET` in the frontend or a GitHub Actions variable used by Vite. The Pages site cannot run the Express backend by itself.
