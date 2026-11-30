@@ -12,11 +12,13 @@ Passwords are hashed with bcrypt before storage. Admin sign-in remains separate 
 
 ## Deployment setup
 
-1. In Render, create a new Blueprint from this repository and apply the root `render.yaml`. It creates the Node.js API and PostgreSQL database in Singapore, generates a private `JWT_SECRET`, applies migrations and seeds the initial public destination data during the build.
-2. After the service is live, open `https://<your-service>.onrender.com/api/health` and confirm it returns a successful response.
-3. In the GitHub repository, go to **Settings → Secrets and variables → Actions → Variables** and add `VITE_API_URL` with the service URL ending in `/api`, for example `https://ceylon-trail-api.onrender.com/api`.
-4. Run the **Deploy Ceylon Trail to GitHub Pages** workflow again so the frontend is built with the API address.
+1. Create a free Neon Postgres project and copy both connection strings: use the **pooled** connection string for `DATABASE_URL` and the **direct** connection string for `DIRECT_URL`.
+2. Import this repository into Vercel as a new project. Set its **Root Directory** to `serendib-backend`; Vercel uses `vercel.json` to generate Prisma and build the API, and applies database migrations on Production deployments.
+3. In Vercel project settings, add `DATABASE_URL`, `DIRECT_URL`, and a long random `JWT_SECRET` as environment variables for Production. Redeploy after saving them.
+4. After deployment, open `https://<your-vercel-project>.vercel.app/api/health` and confirm it returns a successful response.
+5. In the GitHub repository, go to **Settings → Secrets and variables → Actions → Variables** and add `VITE_API_URL` with the Vercel URL ending in `/api`, for example `https://ceylon-trail-api.vercel.app/api`.
+6. Run the **Deploy Ceylon Trail to GitHub Pages** workflow again so the frontend is built with the API address.
 
-The Blueprint uses Render's free plans for a demo. Free web services can spin down when idle, and free PostgreSQL databases are temporary; do not use this setup for traveler accounts that need durable storage. Upgrade the Render service and database before relying on persisted accounts. To enable the separate administrator login, configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` on the backend service and redeploy.
+Vercel Hobby and Neon Free are no-cost plans that don't require a payment card. Neon Free can scale its database to zero while idle, so the first request after inactivity may take longer. These free plans have usage limits and are intended for personal projects. The separate administrator login requires additional setup and is not needed for traveler sign-in.
 
 Do not put `JWT_SECRET` in the frontend or a GitHub Actions variable used by Vite. The Pages site cannot run the Express backend by itself.

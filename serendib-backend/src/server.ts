@@ -327,6 +327,10 @@ app.delete(
   },
 );
 
-app.listen(port, () => {
-  console.log(`Serendib backend running on port ${port}`);
-});
+if (process.env.VERCEL !== "1") {
+  app.listen(port, () => {
+    console.log(`Serendib backend running on port ${port}`);
+  });
+}
+
+export default app;
