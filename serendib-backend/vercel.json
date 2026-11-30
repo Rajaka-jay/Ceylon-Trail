@@ -1,4 +1,10 @@
 {
   "installCommand": "npm ci",
-  "buildCommand": "npx prisma generate && npm run build && if [ \"$VERCEL_ENV\" = \"production\" ]; then npx prisma migrate deploy; fi"
+  "buildCommand": "npx prisma generate && npm run build && if [ \"$VERCEL_ENV\" = \"production\" ]; then npx prisma migrate deploy; fi",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api/router?__path=:path*"
+    }
+  ]
 }
