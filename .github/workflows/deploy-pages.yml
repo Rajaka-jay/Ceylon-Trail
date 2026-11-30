@@ -38,7 +38,7 @@ jobs:
       - name: Build frontend
         working-directory: serendib-frontend
         env:
-          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://ceylon-trail-git-main-rajaka-jay.vercel.app/api' }}
         run: npm run build
 
       - name: Configure Pages
