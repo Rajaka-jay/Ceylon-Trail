@@ -1,3 +1,4 @@
 {
-  "buildCommand": "npx prisma generate && npm run build && if [ \"$VERCEL_ENV\" = \"production\" ]; then npx prisma migrate deploy; fi"
+  "installCommand": "npm ci",
+  "buildCommand": "npx prisma generate && npm run build && if [ \\\"$VERCEL_ENV\\\" = \\\"production\\\" ]; then npx prisma migrate deploy; fi"
 }
