@@ -13,7 +13,7 @@ Passwords are hashed with bcrypt before storage. Admin sign-in remains separate 
 ## Deployment setup
 
 1. Create a free Neon Postgres project and copy both connection strings: use the **pooled** connection string for `DATABASE_URL` and the **direct** connection string for `DIRECT_URL`.
-2. Import this repository into Vercel as a new project. Set its **Root Directory** to `serendib-backend`; Vercel uses `vercel.json` to generate Prisma and build the API, and applies database migrations on Production deployments.
+2. Import this repository into Vercel as a new project. Set its **Root Directory** to `serendib-backend`; Vercel uses `vercel.json` to generate Prisma and build the API, and applies database migrations on Production deployments. The backend pins Node.js 24, supported by Prisma 6.
 3. In Vercel project settings, add `DATABASE_URL`, `DIRECT_URL`, and a long random `JWT_SECRET` as environment variables for Production. Redeploy after saving them.
 4. After deployment, open `https://<your-vercel-project>.vercel.app/api/health` and confirm it returns a successful response.
 5. In the GitHub repository, go to **Settings → Secrets and variables → Actions → Variables** and add `VITE_API_URL` with the Vercel URL ending in `/api`, for example `https://ceylon-trail-api.vercel.app/api`.
