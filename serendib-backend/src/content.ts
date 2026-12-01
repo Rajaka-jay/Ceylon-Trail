@@ -39,6 +39,9 @@ async function save(req:any,res:any){
  const schema=schemas[kind];if(!schema){res.status(404).json({success:false,message:'Unknown content collection'});return;}
  const input={...req.body};delete input.id;delete input.key;delete input.revision;delete input.updatedAt;delete input.createdAt;if(kind==='destinations')delete input.category;
  if(Array.isArray(input.sections))input.sections=input.sections.map((s:any,i:number)=>({heading:s.heading,content:s.content,sortOrder:i}));
+ // Legacy nullable columns must round-trip through the editor without rejecting untouched fields.
+ const nullableText=kind==='destinations'?['imageUrl','seoDescription']:kind==='categories'?['description','imageUrl','tag']:[];
+ for(const key of nullableText)if(input[key]===null)input[key]='';
  const parsed=schema.safeParse(input);if(!parsed.success){res.status(400).json({success:false,message:parsed.error.issues.map(i=>`${i.path.join('.')}: ${i.message}`).join('; ')});return;}
  try{
   const result=await prisma.$transaction(async tx=>{

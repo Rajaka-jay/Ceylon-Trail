@@ -149,3 +149,8 @@ Use `tests/trips.test.cjs`, frontend `tests/travel-data.test.cjs`, and optional 
 ## Full viewport planner · 2026-12-02
 
 The homepage planner is now PlannerWorkspace: fixed 100dvh shell, stationary map, separately scrollable preferences and itinerary, mobile Overview/Map/Itinerary navigation, body scroll lock, Escape/focus trap and browser fullscreen fallback. Reuses TripRouteMap with controlled selection, Lucide category markers and dashed sequence lines (not road routing). Day filters affect both map/list; add/remove/reorder and saved hearts work. Device sketch export/save and handoff to existing private trip creation remain. No backend or dependency changes. Costs, weather, sharing, optimization and activity locking remain in later/private-editor flows; the workspace does not invent them.
+
+
+## CMS nullable field repair · 2026-12-02
+
+Admin content writes normalize legacy nullable destination image/SEO and category description/image/tag fields to empty strings before validation. This preserves editing of imported records without changing IDs or content bootstrap. The editor permits optional fields, reports expired sessions and non-JSON/network failures without clearing edits, validates sections JSON and ignores blank article paragraph lines. Fields are disabled during writes. Regression tests cover nullable record updates in addition to existing CRUD/reference/audit checks. No schema migration or credentials change. Production authenticated writes require separate verification.

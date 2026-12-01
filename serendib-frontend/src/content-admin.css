@@ -22,3 +22,5 @@
 .cms-admin .form-field-wide { grid-column:1 / -1; }
 .cms-admin button:disabled { opacity:.5; cursor:wait; }
 @media(max-width:650px){.cms-admin .destination-form{grid-template-columns:1fr}.cms-records article{flex-wrap:wrap}.cms-record-actions{width:100%}.cms-record-actions button{flex:1}.cms-tabs{gap:6px}.cms-tabs a{font-size:13px;padding:10px}.cms-admin .admin-list-section,.cms-admin .admin-form-section{padding:18px}.cms-list-heading h2{font-size:28px}}
+
+.cms-edit-fields{border:0;padding:0;margin:0;display:contents}

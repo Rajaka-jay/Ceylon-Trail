@@ -25,6 +25,8 @@ test('shared content CRUD, admin restrictions, references, revisions and activit
   assert.equal((await call('/admin/content/destinations','POST',{...place,categoryId:999})).status,400);
   const created=await call('/admin/content/destinations','POST',place);assert.equal(created.status,201);
   const snapshot=await call('/content','GET',undefined,false);assert.equal(snapshot.data.destinations[0].name,place.name);assert.equal(snapshot.data.categories.length,1);
+  const nullable=await call('/admin/content/destinations/'+created.data.id,'PUT',{...place,seoDescription:null,imageUrl:null});assert.equal(nullable.status,200,JSON.stringify(nullable));assert.equal(nullable.data.seoDescription,'');assert.equal(nullable.data.imageUrl,'');
+  const nullableCategory=await call('/admin/content/categories/'+cat.data.id,'PUT',{name:'Nature',slug:'nature',description:null,imageUrl:null,tag:null});assert.equal(nullableCategory.status,200,JSON.stringify(nullableCategory));
   const changed=await call('/admin/content/destinations/'+created.data.id,'PUT',{...place,name:'Edited mountain'});assert.equal(changed.status,200);assert.equal((await call('/content')).data.destinations[0].name,'Edited mountain');
   assert.equal((await call('/admin/content/categories/'+cat.data.id,'DELETE')).status,409);
   const guide=await call('/admin/content/guides','POST',{title:'Walking guide',slug:'walking-guide',category:'Nature',readTime:'5 min',excerpt:'A mountain guide',image:'https://example.invalid/image.jpg',content:['Follow the marked path.']});assert.equal(guide.status,201,JSON.stringify(guide));
@@ -32,6 +34,12 @@ test('shared content CRUD, admin restrictions, references, revisions and activit
   assert.equal((await call('/admin/content/guides/'+id,'PUT',{...guideFields,revision,title:'Updated guide'})).status,200);
   assert.equal((await call('/admin/content/guides/'+id,'PUT',{...guideFields,revision,title:'Stale update'})).status,400);
   assert.equal((await call('/admin/content/guides/'+id,'DELETE')).status,200);
+  for(const [kind,fields] of [
+   ['experiences',{title:'Local walk',category:'Nature',destinationId:created.data.id,location:'Hill country',duration:'2 hours',description:'A guided walk in the hills.',image:''}],
+   ['journeys',{title:'A hill escape',days:'3 days',route:'Colombo · Kandy',image:'',tag:'Nature'}],
+   ['settings',{key:'test-page',title:'A test page',description:'Testing site settings'}]
+  ]){const made=await call('/admin/content/'+kind,'POST',fields);assert.equal(made.status,201,JSON.stringify(made));const edited=await call('/admin/content/'+kind+'/'+made.data.id,'PUT',{...made.data,title:'Updated record'});assert.equal(edited.status,200,JSON.stringify(edited));assert.ok((await call('/content','GET',undefined,false)).data[kind].some(r=>String(r.id)===String(made.data.id)&&r.title==='Updated record'));assert.equal((await call('/admin/content/'+kind+'/'+made.data.id,'DELETE')).status,200);}
+
   assert.equal((await call('/admin/content/destinations/'+created.data.id,'DELETE')).status,200);
   assert.equal((await call('/admin/content/categories/'+cat.data.id,'DELETE')).status,200);
   assert.equal((await call('/content')).data.destinations.length,0);
