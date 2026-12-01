@@ -425,3 +425,8 @@ The homepage planner is now PlannerWorkspace: fixed 100dvh shell, stationary map
 ## CMS nullable field repair · 2026-12-02
 
 Admin content writes normalize legacy nullable destination image/SEO and category description/image/tag fields to empty strings before validation. This preserves editing of imported records without changing IDs or content bootstrap. The editor permits optional fields, reports expired sessions and non-JSON/network failures without clearing edits, validates sections JSON and ignores blank article paragraph lines. Fields are disabled during writes. Regression tests cover nullable record updates in addition to existing CRUD/reference/audit checks. No schema migration or credentials change. Production authenticated writes require separate verification.
+
+
+## Hallmark brand redesign · 2026-12-02
+
+User approved full site redesign while retaining the existing colors and fonts. `hallmark-brand.css` is loaded last and keeps Playfair Display, DM Sans, DM Mono and the index.css palette. Homepage now separates editorial copy/search from the existing Sigiriya photograph; destination grids, journey/guide treatments and account/trip/admin surfaces share capped measures and spacing. Shared nav uses active route indicators and a keyboard skip control is available. No page, handler, form, API or CMS field was removed. Existing metadata/copy remains intact; no proof or image sources were invented. Planner keeps its viewport shell as expressly requested. Global font and color replacement is prohibited. Browser and static validation limits must be reported honestly; no Hallmark linter certification is implied.
