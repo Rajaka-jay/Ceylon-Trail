@@ -36,6 +36,8 @@ model Destination {
   longitude        Float?
   categoryId       Int
   category         Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  savedPlaces      SavedPlace[]
+  itineraryItems   ItineraryItem[]
   sections         DestinationSection[]
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
@@ -67,6 +69,9 @@ model AdminUser {
 }
 
 model User {
+  trips        Trip[]
+  savedPlaces  SavedPlace[]
+  preparation  PreparationProgress[]
   id           Int      @id @default(autoincrement())
   email        String   @unique
   passwordHash String
@@ -96,4 +101,96 @@ model AdminChange {
   recordId String
   action String
   createdAt DateTime @default(now())
+}
+
+model SavedPlace {
+  id String @id @default(uuid())
+  userId Int
+  destinationId Int
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, destinationId])
+  @@index([destinationId])
+}
+model PreparationProgress {
+  id String @id @default(uuid())
+  userId Int
+  key String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([userId, key])
+}
+model Trip {
+  id String @id @default(uuid())
+  ownerId Int
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name String
+  startDate DateTime? @db.Date
+  durationDays Int
+  status String @default("draft")
+  visibility String @default("private")
+  revision Int @default(1)
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  preference TripPreference?
+  itinerary Itinerary?
+  @@index([ownerId, deletedAt, updatedAt])
+}
+model TripPreference {
+  id String @id @default(uuid())
+  tripId String @unique
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  pace String @default("balanced")
+  budgetLevel String @default("mid-range")
+  currency String @default("USD")
+  travelerCount Int @default(2)
+  interests String[] @default([])
+  arrivalAirport String @default("CMB")
+  departureAirport String @default("CMB")
+  notes String @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Itinerary {
+  id String @id @default(uuid())
+  tripId String @unique
+  trip Trip @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  status String @default("estimated")
+  days ItineraryDay[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model ItineraryDay {
+  id String @id @default(uuid())
+  itineraryId String
+  itinerary Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  dayNumber Int
+  date DateTime? @db.Date
+  title String
+  notes String @default("")
+  items ItineraryItem[]
+  @@unique([itineraryId, dayNumber])
+}
+model ItineraryItem {
+  id String @id @default(uuid())
+  dayId String
+  day ItineraryDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  destinationId Int?
+  destination Destination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  title String
+  kind String @default("activity")
+  startMinute Int
+  durationMinutes Int
+  latitude Float?
+  longitude Float?
+  locked Boolean @default(false)
+  notes String @default("")
+  dataStatus String @default("estimated")
+  sortOrder Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([dayId, startMinute])
+  @@index([destinationId])
 }

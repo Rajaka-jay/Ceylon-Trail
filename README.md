@@ -1,54 +1,24 @@
 # Ceylon Trail
 
-Ceylon Trail is a full-stack Sri Lankan travel guide. Visitors can browse destinations, search by name or location, filter by category, sort results, view details and save favourites. Administrators can log in and perform full persistent CRUD operations on destinations.
+Sri Lanka discovery and private trip planning, preserving the editorial guide and administrator CMS.
 
-## Technology stack
+React 19 + TypeScript + Vite + HashRouter on GitHub Pages → Express 5 + Prisma 6.19.3 on Vercel → Neon PostgreSQL. Public content remains shared with the admin studio through `/api/content`.
 
-- React, TypeScript, Vite and React Router
-- Node.js, Express and TypeScript
-- PostgreSQL with Prisma ORM
-- Zod validation
-- JWT-based administrator authentication
+## Local setup
 
-## Project structure
-
-```text
-serendib-frontend/   React user interface
-serendib-backend/    Express API and Prisma database layer
-```
-
-## Setup
-
-### 1. Install PostgreSQL
-
-Create a PostgreSQL database named `serendib`.
-
-### 2. Configure the backend
+Use Node 24. Configure the backend `.env` from its example with development-only `DATABASE_URL`, `DIRECT_URL` and `JWT_SECRET`. Configure optional admin bootstrap credentials yourself; no default admin password is shipped.
 
 ```bash
 cd serendib-backend
-cp .env.example .env
-# Edit DATABASE_URL, JWT_SECRET, ADMIN_EMAIL and ADMIN_PASSWORD
 npm ci
 npx prisma generate
 npx prisma migrate deploy
-npm run seed
-```
-
-The seed command creates sample categories, destinations and the administrator account defined in `.env`.
-
-### 3. Run the backend
-
-```bash
-cd serendib-backend
+npx tsx src/seed-content.ts
+npm run seed:admin -- --if-configured
 npm run dev
 ```
 
-The API runs on `http://localhost:5000`.
-
-### 4. Run the frontend
-
-In another terminal:
+The content import runs once behind `ContentImport(public-guide-v1)`. Never remove that marker or casually run the legacy `npm run seed` against production.
 
 ```bash
 cd serendib-frontend
@@ -56,75 +26,47 @@ npm ci
 npm run dev
 ```
 
-Open the Vite URL shown in the terminal. The Vite development proxy forwards `/api` requests to the backend.
+The development proxy targets localhost:5000. For separate hosting set public `VITE_API_URL=https://ceylon-trail.vercel.app/api`. Database and JWT secrets belong only on the backend.
 
-Administrator login is available at `/admin/login`. Use the credentials from `.env`.
+## Trip foundation
 
-## CRUD API
+Open `/#/trips` to list private account trips and device drafts. `/#/trips/new` collects dates, duration, travelers, pace, budget style, interests and destinations. `/#/trips/:id` edits each day's activities, times, destinations and notes, adds rest periods/days, moves activities, shows the existing map and exports JSON.
 
-| Method | Endpoint | Purpose | Authentication |
-|---|---|---|---|
-| GET | `/api/destinations` | List destinations | No |
-| GET | `/api/destinations/:id` | View one destination | No |
-| GET | `/api/categories` | List categories for filtering/forms | No |
-| POST | `/api/destinations` | Create a destination | Admin JWT |
-| PUT | `/api/destinations/:id` | Update a destination | Admin JWT |
-| DELETE | `/api/destinations/:id` | Delete a destination | Admin JWT |
-| POST | `/api/auth/login` | Log in an administrator | No |
+Account itineraries include estimated geographic transfers, rest/check-in buffers and a CMB return buffer for trips longer than two days. Times are Sri Lanka local times; dates are calendar dates. They are not live road routes, flight schedules or verified opening hours. Guest drafts remain explicitly device-only until imported/uploaded after sign-in.
 
-Create and update requests are validated on the server using Zod. Duplicate slugs return HTTP 409, missing records return HTTP 404, invalid IDs return HTTP 400, and unauthorised CRUD requests return HTTP 401/403.
+Saved destinations synchronize to the signed-in account. Guest favorites are imported explicitly from Account. Failed changes stay queued locally for retry. Private itinerary saves use revision checks; locked activities require explicit unlocking before schedule changes.
 
-## Database design
-
-```mermaid
-erDiagram
-    Category ||--o{ Destination : contains
-    Destination ||--o{ DestinationSection : has
-    Category {
-      int id PK
-      string name UK
-      string slug UK
-      string description
-    }
-    Destination {
-      int id PK
-      string name
-      string slug UK
-      string location
-      string shortDescription
-      string imageUrl
-      int categoryId FK
-    }
-    DestinationSection {
-      int id PK
-      string heading
-      string content
-      int sortOrder
-      int destinationId FK
-    }
-    AdminUser {
-      int id PK
-      string email UK
-      string passwordHash
-      string role
-    }
-```
-
-`Category` to `Destination` is one-to-many. `Destination` to `DestinationSection` is one-to-many with cascading deletion. Destination slugs, category names, category slugs and administrator emails are unique.
-
-## Build and verification
+## Verification
 
 ```bash
-cd serendib-frontend && npm run build
-cd ../serendib-backend && npm run build
+cd serendib-backend
+npm ci
+npx prisma generate
+npm run build
+node --test tests/content.test.cjs tests/trips.test.cjs
+npx prisma validate
+npx prisma migrate status
 ```
 
-Manual CRUD test sequence:
+The last two commands require configured database URLs; migration status requires an accessible database. API integration tests use a transactional Prisma substitute with real JWT validation. The optional isolated PostgreSQL migration test uses PGlite:
 
-1. Log in at `/admin/login`.
-2. Create a destination and verify it appears in the table.
-3. Open the public home page and verify it appears in search, category filters and sorting.
-4. Edit the destination and verify the updated content.
-5. Delete it and confirm the browser confirmation dialog.
-6. Verify the record is removed from both the admin list and public detail view.
-7. Try an invalid slug, short description and duplicate slug to verify validation and error messages.
+```bash
+npm install --prefix /tmp/ceylon-migration-check @electric-sql/pglite --ignore-scripts --no-audit --no-fund
+PGLITE_MODULE=/tmp/ceylon-migration-check/node_modules/@electric-sql/pglite node --test tests/migrations.test.cjs
+```
+
+```bash
+cd serendib-frontend
+npm ci
+npm run lint
+node --test tests/travel-data.test.cjs
+npm run build
+```
+
+## Deployment and documentation
+
+Push frontend changes to main for the existing Pages workflow. Keep Vercel rooted at `serendib-backend`; its existing production build generates Prisma, compiles, applies migrations and runs marker-guarded content/admin bootstrap. No reset or destructive seed is needed. CORS permits Pages, the production domain and local development; optional `CORS_ORIGINS` adds exact origins.
+
+See [architecture.md](architecture.md), [agent.md](agent.md), [technical assessment](docs/implementation-assessment.md) and [milestone report](docs/trip-foundation-report.md).
+
+AI, reservations/payments, collaboration, comprehensive road/opening-hour validation, account recovery and companion mode are later phases, not features of this milestone.

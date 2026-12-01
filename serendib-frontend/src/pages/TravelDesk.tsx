@@ -135,8 +135,6 @@ function WeatherTool() {
       timezone: "Asia/Colombo",
       forecast_days: "3",
     });
-    setLoading(true);
-    setError("");
     fetch("https://api.open-meteo.com/v1/forecast?" + query.toString(), { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("The forecast is not available right now.");
@@ -161,7 +159,7 @@ function WeatherTool() {
       <div className="desk-panel-heading weather-heading">
         <div><p className="desk-kicker">A QUICK LOOK OUTSIDE</p><h2 id="weather-title">Weather by region</h2></div>
         <label className="desk-select-label"><span className="sr-only">Choose a town for the forecast</span>
-          <select value={stopName} onChange={(event) => setStopName(event.target.value)}>
+          <select value={stopName} onChange={(event) => { setStopName(event.target.value); setLoading(true); setError(""); }}>
             {stops.map((stop) => <option key={stop.name}>{stop.name}</option>)}
           </select>
         </label>
@@ -209,20 +207,14 @@ function CurrencyTool() {
   const [quote, setQuote] = useState("LKR");
   const [rate, setRate] = useState<number | null>(null);
   const [rateDate, setRateDate] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const sameCurrency = base === quote;
 
   useEffect(() => {
-    if (base === quote) {
-      setRate(1);
-      setRateDate(new Date().toISOString().slice(0, 10));
-      setError("");
-      return;
-    }
+    if (base === quote) return;
     const controller = new AbortController();
     const query = new URLSearchParams({ base, quotes: quote });
-    setLoading(true);
-    setError("");
     fetch("https://api.frankfurter.dev/v2/rates?" + query.toString(), { signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error("No current reference rate was returned.");
@@ -245,10 +237,11 @@ function CurrencyTool() {
 
   const converted = useMemo(() => {
     const numericAmount = Number(amount);
-    return rate !== null && Number.isFinite(numericAmount) ? numericAmount * rate : null;
-  }, [amount, rate]);
+    return Number.isFinite(numericAmount) ? sameCurrency ? numericAmount : rate !== null ? numericAmount * rate : null : null;
+  }, [amount, rate, sameCurrency]);
 
   function swapCurrencies() {
+    setLoading(true); setRate(null); setError("");
     setBase(quote);
     setQuote(base);
   }
@@ -260,13 +253,13 @@ function CurrencyTool() {
       <div className="desk-panel-heading"><div><p className="desk-kicker">REFERENCE RATE</p><h2 id="currency-title">Currency converter</h2></div><WalletCards size={21} /></div>
       <label className="desk-field"><span>Amount</span><input inputMode="decimal" type="number" min="0" step="any" value={amount} onChange={(event) => setAmount(event.target.value)} /></label>
       <div className="currency-pair">
-        <label className="desk-field"><span>From</span><select value={base} onChange={(event) => setBase(event.target.value)}>{currencies.map((currency) => <option key={currency}>{currency}</option>)}</select></label>
+        <label className="desk-field"><span>From</span><select value={base} onChange={(event) => { setBase(event.target.value); setRate(null); setLoading(true); setError(""); }}>{currencies.map((currency) => <option key={currency}>{currency}</option>)}</select></label>
         <button type="button" className="swap-currency" onClick={swapCurrencies} aria-label="Swap currencies"><ArrowLeftRight size={17} /></button>
-        <label className="desk-field"><span>To</span><select value={quote} onChange={(event) => setQuote(event.target.value)}>{currencies.map((currency) => <option key={currency}>{currency}</option>)}</select></label>
+        <label className="desk-field"><span>To</span><select value={quote} onChange={(event) => { setQuote(event.target.value); setRate(null); setLoading(true); setError(""); }}>{currencies.map((currency) => <option key={currency}>{currency}</option>)}</select></label>
       </div>
       <div className="currency-result" aria-live="polite">
-        {loading ? <span>Checking the latest reference rate…</span> : converted !== null
-          ? <><small>{formatter.format(Number(amount || 0))} {base} is approximately</small><strong>{formatter.format(converted)} {quote}</strong><small>Reference rate date: {rateDate}</small></>
+        {loading && !sameCurrency ? <span>Checking the latest reference rate…</span> : converted !== null
+          ? <><small>{formatter.format(Number(amount || 0))} {base} is approximately</small><strong>{formatter.format(converted)} {quote}</strong><small>{sameCurrency ? "Same currency — no conversion needed" : `Reference rate date: ${rateDate}`}</small></>
           : <span>{error || "Enter an amount to see the conversion."}</span>}
       </div>
       <p className="desk-attribution">Indicative reference rates only; your bank, card provider or cash exchange may use a different rate.</p>

@@ -5,6 +5,9 @@ import DestinationCard from "../components/DestinationCard";
 import { getDestinations, type Destination } from "../api/destinations";
 import { places } from "../data/travelPlaces";
 
+import { useSavedPlaces } from "../hooks/useSavedPlaces";
+import { toggleSavedPlace } from "../api/savedPlaces";
+
 export default function Explore() {
   const [destinations, setDestinations] = useState<Destination[]>(places as Destination[]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -12,13 +15,7 @@ export default function Explore() {
   const [sortOrder, setSortOrder] = useState("name-asc");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [favoriteIds, setFavoriteIds] = useState<number[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem("serendib-favorites") ?? "[]") as number[];
-    } catch {
-      return [];
-    }
-  });
+  const { ids: favoriteIds } = useSavedPlaces();
 
   useEffect(() => {
     getDestinations()
@@ -52,13 +49,7 @@ export default function Explore() {
       });
   }, [category, destinations, searchTerm, sortOrder]);
 
-  function toggleFavorite(id: number) {
-    setFavoriteIds((current) => {
-      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
-      localStorage.setItem("serendib-favorites", JSON.stringify(next));
-      return next;
-    });
-  }
+  function toggleFavorite(id: number) { toggleSavedPlace(id); }
 
   return (
     <div className="page-shell">

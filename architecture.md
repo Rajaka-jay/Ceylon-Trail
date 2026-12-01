@@ -78,7 +78,7 @@ Hash routing preserves deep links on static GitHub Pages without a server-side r
 | `/guides` | Field-note index |
 | `/guides/:slug` | Article detail |
 | `/destinations/:id` | Destination and detail sections |
-| `/saved` | Browser-local destination shortlist |
+| `/saved` | Account-synchronized shortlist with guest/device fallback |
 | `/about` | Guide introduction and editorial story |
 | `/login`, `/register`, `/account` | Traveler account UI |
 | `/admin/login` | Separate administrator login |
@@ -367,7 +367,7 @@ An application rollback does not roll back applied schema/data migrations. Check
 
 Update this document whenever the implementation changes. Keep unimplemented work explicit:
 
-- Database-backed traveler favorites, itineraries, and cross-device synchronization.
+- Extend the implemented private trip foundation with preparation UI synchronization, advanced constraints and route providers.
 - Authentication hardening such as email verification, password recovery, revocation, rate limiting, and a reviewed session-storage approach.
 - Consistent optimistic concurrency for relational records and unique guide slugs.
 - Audit coverage for legacy mutation routes, or removal of those routes after compatibility review.
@@ -375,3 +375,43 @@ Update this document whenever the implementation changes. Keep unimplemented wor
 - Real PostgreSQL integration tests, production-safe smoke checks, and a staging database workflow.
 - Removal of committed dependency directories and validation of clean lockfile-based builds.
 - Reliable asset hosting and a maintained source/license inventory.
+
+
+## 13. Persistent traveler foundation
+
+Implemented 2026-12-01. New hash routes: `/trips`, `/trips/new`, `/trips/:id`. Existing routes, CMS, content import marker and hosting remain intact.
+
+### Data ownership
+
+`SavedPlace` uniquely joins User and Destination. `PreparationProgress` stores account checklist keys (API only; the current Travel Desk checklist remains browser-local). `Trip` belongs to User, has private visibility, an optimistic revision, timestamps and soft archival. Each Trip currently has one TripPreference and one Itinerary, containing ordered ItineraryDay records and timed ItineraryItem records. New IDs are UUID strings; Destination integer IDs are unchanged. Owner/deletedAt/updatedAt, saved-place uniqueness, day order and item/day indexes support bounded queries. Removing a destination clears itinerary references and removes its saved-place joins; removing a user cascades private data.
+
+Migration: `20261201123000_trip_foundation`. It adds tables and relationships without rewriting existing content. Do not edit historical migrations after deployment.
+
+### Private endpoints
+
+All routes below use `requireTraveler`, owner-scoped queries and private/no-store responses. An administrator token does not grant traveler access.
+
+| Method | API path | Behavior |
+| --- | --- | --- |
+| GET | `/api/me/saved-places` | Current account IDs |
+| PUT / DELETE | `/api/me/saved-places/:id` | Save/remove destination |
+| POST | `/api/me/saved-places/import` | Explicit guest favorite import |
+| GET | `/api/me/preparation` | Account preparation keys |
+| PUT / DELETE | `/api/me/preparation/:key` | Account preparation progress |
+| GET / POST | `/api/trips` | List/create private trips |
+| GET / PUT / DELETE | `/api/trips/:id` | Read, revision-checked edit, soft archive |
+| PATCH | `/api/trips/:id/items/:itemId/lock` | Revision-checked lock/unlock |
+
+Writes use Zod; trip mutations are transactional. Foreign-owner resources return 404. Revision conflicts return 409; overlapping/after-midnight schedules return 422. Creation accepts a client UUID for retry deduplication and optional validated device-draft days. The server preserves locked items' day/date/title/destination/type/time/duration. No private tables appear in `/api/content`.
+
+### Planning and recovery
+
+`tripPlanning.ts` contains calendar-date arithmetic, nearest-neighbor ordering, geographic transfer estimates, buffer generation and overlap validation. CMB is the explicit airport assumption; trips over two days include a departure buffer. Transfer times use distance with a road factor, average speed and allowance, not a road-network provider. Long transfers produce warnings. User edits do not automatically re-optimize the route. Opening hours, weather, actual flights, accessibility and train schedules still need review.
+
+`api/savedPlaces.ts` keeps per-account caches and an offline mutation queue; sign-in never silently imports guest favorites. `domain/tripDrafts.ts` namespaces guest/account drafts. Guest draft import is explicit. The editor caches unsaved edits per identity and trip, retains stale revisions, supports JSON export and explicit account reload, and disables edits during saves. Device drafts are visibly unsynchronized. This is offline-friendly storage, not a complete offline/PWA implementation.
+
+### Verification boundary
+
+Backend domain/API checks cover dates, buffers, conflicts, ownership, JWT role separation, revisions, locking, saved places and archival. Frontend domain tests cover sync/retry and guest/account isolation. Optional PGlite tests apply the SQL migrations to an isolated PostgreSQL engine and check existing IDs/import markers, checks, uniqueness and cascades. These are separate from live Neon verification. Browser QA exercised guest creation/edit/save/reload, conflicts/map and mobile navigation at 320/390px. No new production traveler or admin write is claimed by these tests.
+
+CORS now permits exact Pages/production origins and localhost development, plus optional comma-separated `CORS_ORIGINS`. JWT storage/expiration behavior remains the existing bearer-token architecture; password recovery, email verification, server revocation and rate limiting remain follow-up work.

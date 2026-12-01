@@ -13,11 +13,16 @@ import Experiences from "./pages/Experiences";
 import TravelDesk from "./pages/TravelDesk";
 import UserAccess from "./pages/UserAccess";
 import About from "./pages/About";
+import Trips from "./pages/Trips";
+import TripCreate from "./pages/TripCreate";
+import TripDetail from "./pages/TripDetail";
 import ProtectedRoute from "./components/ProtectedRoute";
 import UserAccountLink from "./components/UserAccountLink";
 import BrandMark from "./components/BrandMark";
 import TripRouteMap from "./components/TripRouteMap";
 import { getDestinations, type Destination } from "./api/destinations";
+import { useSavedPlaces } from "./hooks/useSavedPlaces";
+import { toggleSavedPlace, setSavedPlace } from "./api/savedPlaces";
 import { places, type Place } from "./data/travelPlaces";
 import { guides } from "./data/guides";
 
@@ -37,7 +42,7 @@ function HomePage() {
   const destinations: Destination[] = places;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
-  const [favorites, setFavorites] = useState<number[]>(() => readIds("serendib-favorites"));
+  const { ids: favorites } = useSavedPlaces();
   const [planned, setPlanned] = useState<number[]>(() => readIds("ceylon-trail-plan"));
   const [activePlace, setActivePlace] = useState<Place | null>(null);
   const [showPlanner, setShowPlanner] = useState(false);
@@ -54,7 +59,9 @@ function HomePage() {
 
 
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("planner") === "1") setShowPlanner(true);
+    if (new URLSearchParams(location.search).get("planner") !== "1") return;
+    const frame = window.requestAnimationFrame(() => setShowPlanner(true));
+    return () => window.cancelAnimationFrame(frame);
   }, [location.search]);
 
   useEffect(() => {
@@ -121,13 +128,7 @@ function HomePage() {
     return enrichedPlaces.filter((place) => place.name.toLowerCase().includes(normalized) || place.location.toLowerCase().includes(normalized)).slice(0, 4);
   }, [enrichedPlaces, query, suggestionsOpen]);
 
-  function toggleFavorite(id: number) {
-    setFavorites((current) => {
-      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
-      localStorage.setItem("serendib-favorites", JSON.stringify(next));
-      return next;
-    });
-  }
+  function toggleFavorite(id: number) { toggleSavedPlace(id); }
   function togglePlan(id: number) {
     setPlanned((current) => {
       const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
@@ -164,7 +165,7 @@ function HomePage() {
         <Link to="/" className="trail-brand" aria-label="Ceylon Trail home"><BrandMark className="brand-emblem" /><span><b>CEYLON TRAIL</b><small>THE ISLAND, WELL FOUND</small></span></Link>
         <button className="mobile-menu-trigger" type="button" aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileOpen} aria-controls="home-navigation" onClick={() => setMobileOpen(!mobileOpen)}>{mobileOpen ? <X /> : <Menu />}</button>
         <nav id="home-navigation" className={mobileOpen ? "trail-nav is-open" : "trail-nav"} aria-label="Main navigation">
-          <button type="button" onClick={() => { setMobileOpen(false); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}>Places</button><Link to="/locations" onClick={() => setMobileOpen(false)}>Locations</Link><button type="button" onClick={() => { setMobileOpen(false); document.getElementById("journeys")?.scrollIntoView({ behavior: "smooth" }); }}>Journeys</button><Link to="/experiences" onClick={() => setMobileOpen(false)}>Experiences</Link><Link to="/travel-desk" onClick={() => setMobileOpen(false)}>Travel desk</Link><button type="button" onClick={() => { setMobileOpen(false); setShowPlanner(true); }}>Plan my trip</button><button type="button" onClick={() => { setMobileOpen(false); document.getElementById("field-notes")?.scrollIntoView({ behavior: "smooth" }); }}>Field notes</button>
+          <button type="button" onClick={() => { setMobileOpen(false); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}>Places</button><Link to="/locations" onClick={() => setMobileOpen(false)}>Locations</Link><Link to="/trips" onClick={() => setMobileOpen(false)}>My trips</Link><button type="button" onClick={() => { setMobileOpen(false); document.getElementById("journeys")?.scrollIntoView({ behavior: "smooth" }); }}>Journeys</button><Link to="/experiences" onClick={() => setMobileOpen(false)}>Experiences</Link><Link to="/travel-desk" onClick={() => setMobileOpen(false)}>Travel desk</Link><button type="button" onClick={() => { setMobileOpen(false); setShowPlanner(true); }}>Plan my trip</button><button type="button" onClick={() => { setMobileOpen(false); document.getElementById("field-notes")?.scrollIntoView({ behavior: "smooth" }); }}>Field notes</button>
         </nav>
         <div className="trail-header-actions"><UserAccountLink /><button className="saved-shortcut" aria-label={`Saved places (${favorites.length})`} onClick={() => navigate("/saved")}><Bookmark size={19} /><span className="saved-label">Saved</span><span className="saved-count">{favorites.length}</span></button><button className="plan-top-button" onClick={() => { setShowPlanner(true); setMobileOpen(false); }}>Plan my trip <ArrowRight size={15} /></button></div>
       </header>
@@ -228,37 +229,25 @@ function HomePage() {
 
       {activePlace && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActivePlace(null); }}><section className="place-modal" role="dialog" aria-modal="true" aria-label={activePlace.name}><button className="modal-close" onClick={() => setActivePlace(null)} aria-label="Close details"><X /></button><img src={activePlace.imageUrl || "https://images.unsplash.com/photo-1546708973-b339540b5162?auto=format&fit=crop&w=1100&q=85"} alt={activePlace.name} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "https://images.unsplash.com/photo-1546708973-b339540b5162?auto=format&fit=crop&w=1100&q=85"; }} /><div className="modal-content"><p className="section-overline">{activePlace.category?.name} · {activePlace.region}</p><h2>{activePlace.name}</h2><p>{activePlace.shortDescription}</p><div className="modal-facts"><span><MapPin />{activePlace.location}</span><span><Compass />{activePlace.duration}</span><span><Sparkles />{activePlace.bestFor}</span></div><div className="modal-actions"><button className="dark-cta" onClick={() => { if (!planned.includes(activePlace.id)) togglePlan(activePlace.id); setShowPlanner(true); setActivePlace(null); }}>Add to my route <ArrowRight size={16} /></button><button className="modal-save" onClick={() => toggleFavorite(activePlace.id)}><Heart size={16} fill={favorites.includes(activePlace.id) ? "currentColor" : "none"} /> {favorites.includes(activePlace.id) ? "Saved" : "Save place"}</button></div></div></section></div>}
 
-      {showPlanner && <div className="modal-backdrop planner-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowPlanner(false); }}><section className="planner-modal" role="dialog" aria-modal="true" aria-label="Build your trip"><button className="modal-close" onClick={() => setShowPlanner(false)} aria-label="Close planner"><X /></button><div className="planner-modal-heading"><p className="section-overline">A ROUTE THAT FEELS LIKE YOU</p><h2>Let’s plan a <em>little escape.</em></h2><p>Start with a few choices. You can change everything later.</p></div><div className="planner-form"><label className="days-label">How many days? <span>{tripDays} days</span><input type="range" min="1" max="30" value={tripDays} onChange={(event) => { setTripDays(Number(event.target.value)); setItinerary([]); }} /></label><fieldset><legend>What calls to you?</legend><div className="interest-options">{interests.map((item) => <button type="button" key={item} className={selectedInterests.includes(item) ? "option-chip selected" : "option-chip"} onClick={() => setSelectedInterests((current) => current.includes(item) ? current.filter((interest) => interest !== item) : [...current, item])}>{selectedInterests.includes(item) && <Check size={14} />}{item}</button>)}</div></fieldset><div className="planner-selects"><label>Your pace<select value={pace} onChange={(event) => setPace(event.target.value)}><option>Relaxed</option><option>Balanced</option><option>Fast-paced</option></select></label><label>Travel style<select value={budget} onChange={(event) => setBudget(event.target.value)}><option>Backpacker</option><option>Mid-range</option><option>Comfort</option></select></label><label>Who’s going?<select value={travellers} onChange={(event) => setTravellers(event.target.value)}><option>Solo</option><option>Couple</option><option>Family</option><option>Group</option></select></label></div><button className="dark-cta generate-trip" onClick={buildTrip}>Sketch my route <Sparkles size={16} /></button>{itinerary.length > 0 && <div className="itinerary-result"><div className="itinerary-title"><div><p className="section-overline">YOUR FIRST DRAFT · {budget.toUpperCase()} · {travellers.toUpperCase()}</p><h3>A route with room to breathe</h3></div><button onClick={() => setItinerary([])}>Edit choices</button></div><p className="itinerary-note"><TrainFront size={15} /> Travel time varies by road and rail. Leave space between regions and check current transport updates.</p><ol>{itinerary.map((place, index) => <li key={place.id}><span className="day-number">DAY {Math.floor(index / (pace === "Relaxed" ? 1 : pace === "Fast-paced" ? 3 : 2)) + 1}</span><div><b>{place.name}</b><small>{place.region} · {place.duration}</small></div><button onClick={() => togglePlan(place.id)} aria-label="Save this stop">{planned.includes(place.id) ? <Check size={17} /> : <Bookmark size={17} />}</button></li>)}</ol><p className="planner-disclaimer">A planning sketch, not a live booking or transport schedule. Confirm opening days, seasonal conditions and transport before setting out.</p><TripRouteMap itinerary={itinerary} /></div>}</div></section></div>}
+      {showPlanner && <div className="modal-backdrop planner-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowPlanner(false); }}><section className="planner-modal" role="dialog" aria-modal="true" aria-label="Build your trip"><button className="modal-close" onClick={() => setShowPlanner(false)} aria-label="Close planner"><X /></button><div className="planner-modal-heading"><p className="section-overline">A ROUTE THAT FEELS LIKE YOU</p><h2>Let’s plan a <em>little escape.</em></h2><p>Start with a few choices. You can change everything later.</p></div><div className="planner-form"><label className="days-label">How many days? <span>{tripDays} days</span><input type="range" min="1" max="30" value={tripDays} onChange={(event) => { setTripDays(Number(event.target.value)); setItinerary([]); }} /></label><fieldset><legend>What calls to you?</legend><div className="interest-options">{interests.map((item) => <button type="button" key={item} className={selectedInterests.includes(item) ? "option-chip selected" : "option-chip"} onClick={() => setSelectedInterests((current) => current.includes(item) ? current.filter((interest) => interest !== item) : [...current, item])}>{selectedInterests.includes(item) && <Check size={14} />}{item}</button>)}</div></fieldset><div className="planner-selects"><label>Your pace<select value={pace} onChange={(event) => setPace(event.target.value)}><option>Relaxed</option><option>Balanced</option><option>Fast-paced</option></select></label><label>Travel style<select value={budget} onChange={(event) => setBudget(event.target.value)}><option>Backpacker</option><option>Mid-range</option><option>Comfort</option></select></label><label>Who’s going?<select value={travellers} onChange={(event) => setTravellers(event.target.value)}><option>Solo</option><option>Couple</option><option>Family</option><option>Group</option></select></label></div><button className="dark-cta generate-trip" onClick={buildTrip}>Sketch my route <Sparkles size={16} /></button>{itinerary.length > 0 && <div className="itinerary-result"><div className="itinerary-title"><div><p className="section-overline">YOUR FIRST DRAFT · {budget.toUpperCase()} · {travellers.toUpperCase()}</p><h3>A route with room to breathe</h3></div><button onClick={() => setItinerary([])}>Edit choices</button></div><p className="itinerary-note"><TrainFront size={15} /> Travel time varies by road and rail. Leave space between regions and check current transport updates.</p><ol>{itinerary.map((place, index) => <li key={place.id}><span className="day-number">DAY {Math.floor(index / (pace === "Relaxed" ? 1 : pace === "Fast-paced" ? 3 : 2)) + 1}</span><div><b>{place.name}</b><small>{place.region} · {place.duration}</small></div><button onClick={() => togglePlan(place.id)} aria-label="Save this stop">{planned.includes(place.id) ? <Check size={17} /> : <Bookmark size={17} />}</button></li>)}</ol><p className="planner-disclaimer">A planning sketch, not a live booking or transport schedule. Confirm opening days, seasonal conditions and transport before setting out.</p><TripRouteMap itinerary={itinerary} /><button className="dark-cta" onClick={()=>{localStorage.setItem("ceylon-trail-plan",JSON.stringify(itinerary.map(p=>p.id)));navigate("/trips/new");}}>Create an editable trip</button></div>}</div></section></div>}
     </div>
   );
 }
 
 
 function SavedPage() {
-  const [favoriteIds, setFavoriteIds] = useState<number[]>(() => readIds("serendib-favorites"));
+  const { ids: favoriteIds } = useSavedPlaces();
   const [remotePlaces, setRemotePlaces] = useState<Destination[]>([]);
   useEffect(() => { getDestinations().then(setRemotePlaces).catch(() => undefined); }, []);
   const savedPlaces = favoriteIds.map((id) => places.find((place) => place.id === id) ?? remotePlaces.find((place) => place.id === id)).filter((place): place is Destination => Boolean(place));
-  function remove(id: number) {
-    const next = favoriteIds.filter((item) => item !== id);
-    setFavoriteIds(next);
-    localStorage.setItem("serendib-favorites", JSON.stringify(next));
-  }
+  function remove(id: number) { setSavedPlace(id, false); }
   return <div className="trail-app"><header className="trail-header"><a href="/Ceylon-Trail/#/" className="trail-brand"><BrandMark className="brand-emblem" /><span><b>CEYLON TRAIL</b><small>THE ISLAND, WELL FOUND</small></span></a><a className="plan-top-button" href="/Ceylon-Trail/#/">Back to the island <ArrowRight size={15} /></a></header><main className="saved-page"><div className="section-wrap" style={{paddingTop:64,paddingBottom:90}}><p className="section-overline">YOUR TRAVEL LIST</p><h1 style={{font:"500 clamp(42px,7vw,70px) var(--serif)",color:"var(--trail-forest)"}}>Saved <em style={{color:"#b66a4c"}}>places.</em></h1><p style={{color:"#718078",fontSize:13}}>Keep the places you want to remember for your next island journey.</p>{savedPlaces.length === 0 ? <div className="no-results"><Bookmark /><h3>No saved places yet</h3><p>Tap the heart on a place to keep it here for later.</p><a className="dark-cta" href="/Ceylon-Trail/#/">Explore places <ArrowRight size={15} /></a></div> : <div className="curated-grid">{savedPlaces.map((place) => { const known=places.find((item)=>item.id===place.id); const image=place.imageUrl || "https://images.unsplash.com/photo-1546708973-b339540b5162?auto=format&fit=crop&w=1100&q=85"; return <article className="place-card tilt-card" key={place.id}><img src={image} alt={place.name} style={{width:"100%",height:220,objectFit:"cover"}} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "https://images.unsplash.com/photo-1546708973-b339540b5162?auto=format&fit=crop&w=1100&q=85"; }} /><div className="place-card-body"><div className="place-location"><MapPin size={13}/>{place.location}</div><h3>{place.name}</h3><p>{place.shortDescription}</p><button className="place-read" onClick={()=>remove(place.id)}><Heart size={15} fill="currentColor"/> Remove from saved</button>{known && <a className="place-read" href="/Ceylon-Trail/#/">Back to island guide <ArrowRight size={15}/></a>}</div></article>; })}</div>}</div></main></div>;
 }
 
 function DestinationDetailsRoute() {
-  const [favoriteIds, setFavoriteIds] = useState<number[]>(() => readIds("serendib-favorites"));
+  const { ids: favoriteIds } = useSavedPlaces();
 
-  function toggleFavorite(destinationId: number) {
-    setFavoriteIds((current) => {
-      const next = current.includes(destinationId)
-        ? current.filter((id) => id !== destinationId)
-        : [...current, destinationId];
-      localStorage.setItem("serendib-favorites", JSON.stringify(next));
-      return next;
-    });
-  }
+  function toggleFavorite(destinationId: number) { toggleSavedPlace(destinationId); }
 
   return <DestinationDetails favoriteIds={favoriteIds} onToggleFavorite={toggleFavorite} />;
 }
@@ -329,5 +318,5 @@ export default function App() {
     };
   }, []);
 
-  return <Routes><Route path="/" element={<HomePage />} /><Route path="/saved" element={<SavedPage />} /><Route path="/explore" element={<Explore />} /><Route path="/locations" element={<LocationsPage />} /><Route path="/experiences" element={<Experiences />} /><Route path="/travel-desk" element={<TravelDesk />} /><Route path="/about" element={<About />} /><Route path="/guides" element={<Guides />} /><Route path="/guides/:slug" element={<GuideDetails />} /><Route path="/destinations/:id" element={<DestinationDetailsRoute />} /><Route path="/admin/login" element={<AdminLogin />} /><Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} /><Route path="/admin/destinations" element={<ProtectedRoute><AdminContent fixedKind="destinations" /></ProtectedRoute>} /><Route path="/admin/content/:kind" element={<ProtectedRoute><AdminContent /></ProtectedRoute>} /><Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} /><Route path="/login" element={<UserAccess />} /><Route path="/register" element={<UserAccess />} /><Route path="/account" element={<UserAccess />} /><Route path="*" element={<LegacySectionRedirect />} /></Routes>;
+  return <Routes><Route path="/" element={<HomePage />} /><Route path="/trips" element={<Trips />} /><Route path="/trips/new" element={<TripCreate />} /><Route path="/trips/:id" element={<TripDetail />} /><Route path="/saved" element={<SavedPage />} /><Route path="/explore" element={<Explore />} /><Route path="/locations" element={<LocationsPage />} /><Route path="/experiences" element={<Experiences />} /><Route path="/travel-desk" element={<TravelDesk />} /><Route path="/about" element={<About />} /><Route path="/guides" element={<Guides />} /><Route path="/guides/:slug" element={<GuideDetails />} /><Route path="/destinations/:id" element={<DestinationDetailsRoute />} /><Route path="/admin/login" element={<AdminLogin />} /><Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} /><Route path="/admin/destinations" element={<ProtectedRoute><AdminContent fixedKind="destinations" /></ProtectedRoute>} /><Route path="/admin/content/:kind" element={<ProtectedRoute><AdminContent /></ProtectedRoute>} /><Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} /><Route path="/login" element={<UserAccess />} /><Route path="/register" element={<UserAccess />} /><Route path="/account" element={<UserAccess />} /><Route path="*" element={<LegacySectionRedirect />} /></Routes>;
 }

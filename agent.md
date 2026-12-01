@@ -88,13 +88,15 @@ cd serendib-backend
 npm ci
 npx prisma generate
 npm run build
-node --test tests/content.test.cjs
+node --test tests/content.test.cjs tests/trips.test.cjs
 npm run dev
 ```
 
 ```bash
 cd serendib-frontend
 npm ci
+npm run lint
+node --test tests/travel-data.test.cjs
 npm run build
 npm run dev
 ```
@@ -115,7 +117,7 @@ For UI changes, check representative phone widths (320/390/600px) and desktop. P
 
 ## Known limitations and follow-up work
 
-- Favorites, route selections, preparation lists, and theme preferences are local to each browser; traveler login does not currently synchronize them to Neon.
+- Favorites and private trips now synchronize to Neon. Route sketches, the Travel Desk checklist and theme remain browser-local. Preparation persistence APIs exist but are not yet connected to the checklist UI.
 - Authentication uses one-day JWT bearer tokens stored in localStorage. Email verification, password reset, refresh tokens, and server-side session revocation are not implemented.
 - General editorial page settings currently cover the homepage hero/planner and About introduction/story; other fixed interface copy remains in components.
 - The activity log covers the new admin content editor endpoints. Legacy destination mutation endpoints remain for compatibility and do not write this log.
@@ -133,3 +135,12 @@ For UI changes, check representative phone widths (320/390/600px) and desktop. P
 | 2026-12-01 | Added safe production admin bootstrap | Vercel deployment log confirmed admin account creation. |
 | 2026-12-01 | Unified public/admin content in Neon | 12 destinations, 4 categories, 3 guides, 8 experiences, 3 journeys, 2 settings records returned live; local CRUD checks and both builds passed. |
 | 2026-12-01 | Added project working guide and architecture documentation | Documentation checked against source and deployment configuration. |
+
+
+## Private trip development rules
+
+The first milestone adds SavedPlace, PreparationProgress, Trip, TripPreference, Itinerary, ItineraryDay and ItineraryItem. Keep all private endpoints behind requireTraveler and owner checks. Admin tokens must not bypass traveler ownership. Keep revision compare-and-swap writes transactional; preserve locked schedules and return conflicts rather than silently overwriting edits.
+
+Trip routes are `/trips`, `/trips/new`, `/trips/:id`. Reuse the existing map and theme. Guest favorites and drafts require explicit account import; retain account-isolated caches and pending saved-place changes. Label all generated times as estimates. Never imply road routing, live schedules, bookings or opening-hour validation has been implemented.
+
+Use `tests/trips.test.cjs`, frontend `tests/travel-data.test.cjs`, and optional isolated `tests/migrations.test.cjs` alongside the original content test. Document actual production deployment verification separately. AI, payment/booking and collaboration implementation must wait until this foundation is verified.

@@ -1,0 +1,11 @@
+import { z } from 'zod';
+import { validDate } from './tripPlanning.js';
+export const dateOnly=z.string().refine(validDate,'Use a valid date in YYYY-MM-DD format');
+export const preferenceSchema=z.object({pace:z.enum(['relaxed','balanced','fast-paced']).default('balanced'),budgetLevel:z.enum(['backpacker','mid-range','comfort']).default('mid-range'),currency:z.enum(['LKR','USD','EUR','GBP','INR','AUD','CAD','SGD']).default('USD'),travelerCount:z.number().int().min(1).max(30).default(2),interests:z.array(z.string().trim().min(1).max(60)).max(20).default([]),arrivalAirport:z.literal('CMB').default('CMB'),departureAirport:z.literal('CMB').default('CMB'),notes:z.string().max(3000).default('')});
+
+export const itemSchema=z.object({id:z.string().uuid(),destinationId:z.number().int().positive().nullable(),title:z.string().trim().min(1).max(200),kind:z.enum(['activity','transport','rest','meal','custom']),startMinute:z.number().int().min(0).max(1439),durationMinutes:z.number().int().min(15).max(1440),latitude:z.number().min(-90).max(90).nullable(),longitude:z.number().min(-180).max(180).nullable(),locked:z.boolean(),notes:z.string().max(3000),dataStatus:z.enum(['estimated','user-entered']),sortOrder:z.number().int().min(0).max(99)}).strict();
+export const daySchema=z.object({id:z.string().uuid(),dayNumber:z.number().int().min(1).max(30),date:dateOnly.nullable(),title:z.string().trim().min(1).max(160),notes:z.string().max(5000),items:z.array(itemSchema).max(30)}).strict();
+export const tripUpdateSchema=z.object({revision:z.number().int().positive(),name:z.string().trim().min(2).max(120),startDate:dateOnly.nullable(),preference:preferenceSchema,days:z.array(daySchema).min(1).max(30)}).strict();
+export const revisionSchema=z.object({revision:z.number().int().positive()}).strict();
+
+export const tripCreateSchema=z.object({name:z.string().trim().min(2).max(120),startDate:dateOnly.nullable().default(null),durationDays:z.number().int().min(1).max(30),preference:preferenceSchema.default(()=>preferenceSchema.parse({})),clientId:z.string().uuid().optional(),days:z.array(daySchema).min(1).max(30).optional(),destinationIds:z.array(z.number().int().positive()).max(30).default([])}).strict();

@@ -16,6 +16,8 @@ import {
   type UserSession,
 } from "../api/userAuth";
 
+import { importDeviceSavedPlaces } from "../api/savedPlaces";
+
 export default function UserAccess() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -27,7 +29,8 @@ export default function UserAccess() {
   const [error, setError] = useState("");
   const [accountNotice, setAccountNotice] = useState("");
   const [loading, setLoading] = useState(false);
-  const [checkingAccount, setCheckingAccount] = useState(false);
+  const [verifiedToken, setVerifiedToken] = useState<string | null>(null);
+  const checkingAccount = mode === "account" && Boolean(session) && API_CONFIGURED && verifiedToken !== session?.token;
 
   useEffect(() => {
     let active = true;
@@ -35,10 +38,7 @@ export default function UserAccess() {
     window.addEventListener(USER_SESSION_EVENT, refresh);
 
     const existing = getUserSession();
-    setSession(existing);
-    setAccountNotice("");
     if (mode === "account" && existing && API_CONFIGURED) {
-      setCheckingAccount(true);
       getCurrentUser()
         .then((user) => {
           if (active) setSession({ ...existing, user });
@@ -50,10 +50,8 @@ export default function UserAccess() {
           }
         })
         .finally(() => {
-          if (active) setCheckingAccount(false);
+          if (active) setVerifiedToken(existing.token);
         });
-    } else {
-      setCheckingAccount(false);
     }
 
     return () => {
@@ -78,7 +76,8 @@ export default function UserAccess() {
     try {
       const result = mode === "register" ? await registerUser(email, password) : await loginUser(email, password);
       setSession(result);
-      navigate("/account");
+      const next = new URLSearchParams(location.search).get("next");
+      navigate(next?.startsWith("/") && !next.startsWith("//") ? next : "/account");
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Could not sign in.");
     } finally {
@@ -108,7 +107,8 @@ export default function UserAccess() {
           </> : mode === "account" && session ? <>
             <span className="user-access-icon"><Compass size={19} /></span><p className="eyebrow">TRAVELER ACCOUNT</p><h2>Good to have you back.</h2><p className="user-access-lede">You’re signed in as</p><p className="user-access-email">{session.user.email}</p>
             {accountNotice && <p className="user-access-error" role="alert">{accountNotice}</p>}
-            <div className="user-account-note"><Compass size={17} /><span>Your saved places and route are available on this browser.</span></div>
+            <div className="user-account-note"><Compass size={17} /><span>Your account saved places and trips synchronize across devices. Guest drafts remain on their original device.</span></div>
+            <div className="trip-toolbar"><Link to="/trips">My trips</Link><Link to="/saved">Saved places</Link><button type="button" onClick={()=>{void importDeviceSavedPlaces().then(()=>setAccountNotice("Device saved places imported to your account.")).catch(e=>setAccountNotice(e instanceof Error?e.message:"Could not import saved places"));}}>Import device saved places</button></div>
             <button type="button" className="user-access-submit" onClick={signOut}><LogOut size={16} /> Sign out</button>
           </> : mode === "account" ? <>
             <span className="user-access-icon"><LockKeyhole size={19} /></span><p className="eyebrow">TRAVELER ACCOUNT</p><h2>Your island, saved.</h2><p className="user-access-lede">Sign in to return to your account or create one to get started.</p><Link className="user-access-submit" to="/login">Sign in</Link><p className="user-access-switch">New to Ceylon Trail? <Link to="/register">Create an account</Link></p>
@@ -116,7 +116,7 @@ export default function UserAccess() {
             <span className="user-access-icon"><LockKeyhole size={19} /></span>
             <p className="eyebrow">{mode === "register" ? "JOIN CEYLON TRAIL" : "TRAVELER ACCOUNT"}</p>
             <h2>{mode === "register" ? "Start your island story." : "Welcome back."}</h2>
-            <p className="user-access-lede">{mode === "register" ? "Create an account to return to your saved places and route on this browser." : "Sign in to your traveler account."}</p>
+            <p className="user-access-lede">{mode === "register" ? "Create an account to save places and trip plans across devices." : "Sign in to your traveler account."}</p>
             {!API_CONFIGURED && <p className="user-access-error" role="status">{API_CONFIGURATION_MESSAGE}</p>}
             <form className="user-access-form" onSubmit={submit} aria-busy={loading}>
               <label htmlFor="traveler-email">Email address</label>

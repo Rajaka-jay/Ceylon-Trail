@@ -1,0 +1,56 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {randomUUID}=require('node:crypto');
+const express=require('express');
+const {generatePlan,addDays,validDate,validatePlan,assertLockedPreserved,transferMinutes,orderPlaces}=require('../dist/tripPlanning.js');
+const {tripCreateSchema,tripUpdateSchema}=require('../dist/tripValidation.js');
+const locations=[{id:101,name:'Galle',region:'South',latitude:6.03,longitude:80.22,tags:['Culture'],categoryId:1,bestFor:'Culture'},{id:102,name:'Ella',region:'Hills',latitude:6.87,longitude:81.05,tags:['Nature'],categoryId:2,bestFor:'Nature'}];
+test('calendar dates are valid, date-only and timezone independent',()=>{assert.equal(validDate('2026-02-30'),false);assert.equal(validDate('2028-02-29'),true);assert.equal(addDays('2028-02-28',2),'2028-03-01');assert.equal(addDays('2026-12-31',1),'2027-01-01');assert.throws(()=>addDays('invalid',1));});
+test('generated route includes transfer/rest/airport buffers, estimates and no overlaps',()=>{for(const pace of ['relaxed','balanced','fast-paced']){const days=generatePlan(locations,7,'2026-12-01',pace);assert.equal(days.length,7);assert.equal(days[6].date,'2026-12-07');assert.equal(validatePlan(days).filter(c=>c.severity==='error').length,0);assert.ok(days[0].items.some(i=>i.kind==='transport'));assert.ok(days[6].items.some(i=>i.title.includes('Airport buffer')&&i.durationMinutes>=180));assert.ok(days.flatMap(d=>d.items).every(i=>i.dataStatus==='estimated'));}assert.equal(orderPlaces([...locations,...locations]).length,2);assert.equal(transferMinutes(locations[0],locations[0]),0);assert.ok(transferMinutes(locations[0],locations[1])>120);});
+test('conflicts identify overlap, midnight and long transfers',()=>{const day=generatePlan([],1,null,'balanced')[0];day.items=[{id:randomUUID(),startMinute:600,durationMinutes:400,kind:'transport'},{id:randomUUID(),startMinute:700,durationMinutes:60,kind:'activity'},{id:randomUUID(),startMinute:1410,durationMinutes:60,kind:'rest'}];assert.deepEqual(new Set(validatePlan([day]).map(c=>c.code)),new Set(['OVERLAP','AFTER_MIDNIGHT','LONG_TRANSFER']));});
+test('locked items cannot move, change date, unlock, disappear or change duration',()=>{const days=generatePlan(locations,4,'2026-12-01','balanced');days[0].items[0].locked=true;for(const mutation of [d=>d[0].items.shift(),d=>d[0].items[0].locked=false,d=>d[0].items[0].durationMinutes++,d=>d[0].date='2026-12-02',d=>d[1].items.push(d[0].items.shift())]){const next=structuredClone(days);mutation(next);assert.throws(()=>assertLockedPreserved(days,next),/Unlock/);}const next=structuredClone(days);next[0].items[0].notes='A harmless note';assert.doesNotThrow(()=>assertLockedPreserved(days,next));});
+test('strict validation rejects invalid dates, unsafe fields and invalid counts',()=>{const input={name:'My trip',durationDays:7};assert.ok(tripCreateSchema.safeParse(input).success);for(const patch of [{durationDays:0},{durationDays:31},{ownerId:2},{startDate:'2026-02-30'},{preference:{travelerCount:0}},{preference:{arrivalAirport:'invalid'}}])assert.equal(tripCreateSchema.safeParse({...input,...patch}).success,false);});
+function database(){let state={trips:[],saved:[],prep:[]};const matches=(r,w)=>Object.entries(w??{}).every(([k,v])=>v&&typeof v==='object'&&'in'in v?v.in.includes(r[k]):r[k]===v);
+ const days=(input,itineraryId)=>input.map(d=>({...d,itineraryId,items:d.items.create.map(i=>({...i,dayId:d.id}))}));
+ const db={destination:{findMany:async({where}={})=>locations.filter(r=>matches(r,where)),findUnique:async({where})=>locations.find(r=>matches(r,where)),count:async({where})=>locations.filter(r=>matches(r,where)).length},
+ trip:{findFirst:async({where})=>state.trips.find(t=>matches(t,where))??null,findUnique:async({where})=>state.trips.find(t=>matches(t,where))??null,findMany:async({where})=>state.trips.filter(t=>matches(t,where)),count:async({where})=>state.trips.filter(t=>matches(t,where)).length,
+ create:async({data})=>{const iid=randomUUID();const row={id:data.id??randomUUID(),...data,revision:1,status:'draft',deletedAt:null,updatedAt:new Date(),preference:data.preference.create,itinerary:{id:iid,...data.itinerary.create,days:days(data.itinerary.create.days.create,iid)}};if(!row.id)row.id=randomUUID();state.trips.push(row);return row;},
+ updateMany:async({where,data})=>{const row=state.trips.find(t=>matches(t,where));if(!row)return {count:0};row.revision+=data.revision.increment;return {count:1};},update:async({where,data})=>{const row=state.trips.find(t=>matches(t,where));Object.assign(row,{...data,...(data.preference?{preference:data.preference.upsert.update}:{})});return row;}},
+ itineraryDay:{deleteMany:async({where})=>{const t=state.trips.find(t=>t.itinerary.id===where.itineraryId);t.itinerary.days=[];}},
+ itinerary:{update:async({where,data})=>{const t=state.trips.find(t=>t.itinerary.id===where.id);t.itinerary.days=days(data.days.create,where.id);}},
+ itineraryItem:{update:async({where,data})=>{const item=state.trips.flatMap(t=>t.itinerary.days.flatMap(d=>d.items)).find(i=>i.id===where.id);Object.assign(item,data);return item;}}};
+ for(const [model,key,compound]of [['savedPlace','saved','userId_destinationId'],['preparationProgress','prep','userId_key']])db[model]={findMany:async({where})=>state[key].filter(t=>matches(t,where)),upsert:async({where,create})=>{if(!state[key].some(t=>matches(t,where[compound])))state[key].push(create);},deleteMany:async({where})=>{state[key]=state[key].filter(t=>!matches(t,where));},createMany:async({data})=>{for(const r of data)if(!state[key].some(t=>matches(t,r)))state[key].push(r);}};
+ db.$transaction=async work=>{const previous=structuredClone(state);try{return await work(db);}catch(e){state=previous;throw e;}};return db;}
+// Exercise the compiled router with real JWT authorization and a transactional in-memory Prisma substitute.
+test('private APIs: ownership, authentication, revisions, locking, saved places and archive',async()=>{
+ const db=database();process.env.JWT_SECRET='local-test-only-secret-not-a-production-credential';
+ const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),path=require('node:path');
+ const compile=(file,deps)=>{const module={exports:{}};vm.runInNewContext(ts.transpile(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}),{module,exports:module.exports,require:n=>deps[n]??require(n),console,process,Error});return module.exports;};
+ const auth=compile('src/auth.ts',{'./db.js':{prisma:db}});
+ const router=compile('src/trips.ts',{'./db.js':{prisma:db},'./auth.js':auth,'./tripPlanning.js':require('../dist/tripPlanning.js'),'./tripValidation.js':require('../dist/tripValidation.js')}).default;const jwt=require('jsonwebtoken');
+ const token=(id,role='traveler')=>jwt.sign({userId:id,email:'test@example.invalid',role},process.env.JWT_SECRET,{expiresIn:'1h'});
+ const app=express();app.use(express.json());app.use('/api',router);const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));const base=`http://127.0.0.1:${server.address().port}/api`;
+ async function call(path,method='GET',body,user=1,role='traveler'){const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json',...(user?{Authorization:'Bearer '+token(user,role)}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,...await r.json()};}
+ const payload=t=>({revision:t.revision,name:t.name,startDate:t.startDate,preference:t.preference,days:t.itinerary.days.map(d=>({id:d.id,dayNumber:d.dayNumber,date:d.date,title:d.title,notes:d.notes,items:d.items.map(({dayId,...i})=>i)}))});
+ try{
+  assert.equal((await call('/trips','GET',undefined,0)).status,401);assert.equal((await call('/trips','GET',undefined,1,'admin')).status,403);
+  const clientId=randomUUID(),input={clientId,name:'My private island journey',durationDays:7,startDate:'2026-12-01',destinationIds:[101,102]};
+  const created=await call('/trips','POST',input);assert.equal(created.status,201,JSON.stringify(created));let trip=created.data;
+  assert.equal((await call('/trips','POST',input)).data.id,trip.id);assert.equal((await call('/trips','POST',input,2)).status,409);
+  assert.equal((await call('/trips/'+trip.id,'GET',undefined,2)).status,404);assert.equal((await call('/trips','GET',undefined,2)).data.length,0);
+  const changed=payload(trip);changed.name='An edited trip';let response=await call('/trips/'+trip.id,'PUT',changed);assert.equal(response.status,200,JSON.stringify(response));trip=response.data;
+  assert.equal((await call('/trips/'+trip.id,'PUT',changed)).status,409);
+  const overlapping=payload(trip);overlapping.days[0].items[1].startMinute=overlapping.days[0].items[0].startMinute;assert.equal((await call('/trips/'+trip.id,'PUT',overlapping)).status,422);
+  const item=trip.itinerary.days[0].items[0];response=await call(`/trips/${trip.id}/items/${item.id}/lock`,'PATCH',{revision:trip.revision,locked:true});assert.equal(response.status,200);trip=response.data;
+  const lockedEdit=payload(trip);lockedEdit.days[0].items[0].title='Forbidden change';assert.equal((await call('/trips/'+trip.id,'PUT',lockedEdit)).status,409);
+  assert.equal((await call(`/trips/${trip.id}/items/${item.id}/lock`,'PATCH',{revision:trip.revision,locked:false},2)).status,404);
+  response=await call(`/trips/${trip.id}/items/${item.id}/lock`,'PATCH',{revision:trip.revision,locked:false});trip=response.data;
+  assert.equal((await call('/me/saved-places/101','PUT')).status,200);assert.deepEqual((await call('/me/saved-places')).data,[101]);assert.deepEqual((await call('/me/saved-places','GET',undefined,2)).data,[]);assert.equal((await call('/me/saved-places/999','PUT')).status,404);
+  await call('/me/saved-places/import','POST',{destinationIds:[101,102,999]});assert.deepEqual((await call('/me/saved-places')).data,[101,102]);await call('/me/saved-places/101','DELETE',undefined,2);assert.equal((await call('/me/saved-places')).data.length,2);
+  await call('/me/preparation/visa','PUT');assert.deepEqual((await call('/me/preparation')).data,['visa']);assert.deepEqual((await call('/me/preparation','GET',undefined,2)).data,[]);
+  assert.equal((await call('/trips/'+trip.id,'DELETE',{revision:trip.revision},2)).status,404);assert.equal((await call('/trips/'+trip.id,'DELETE',{revision:trip.revision})).status,200);assert.equal((await call('/trips/'+trip.id)).status,404);assert.equal((await call('/trips')).data.length,0);
+  assert.equal((await call('/trips','POST',{...input,clientId:randomUUID(),destinationIds:[999]})).status,400);
+ }finally{server.closeAllConnections();await new Promise(r=>server.close(r));}
+});
+
+test('CORS allows the configured frontend and local development without trusting lookalike hosts',()=>{const {isAllowedOrigin}=require('../dist/corsPolicy.js');assert.equal(isAllowedOrigin(undefined),true);assert.equal(isAllowedOrigin('https://rajaka-jay.github.io'),true);assert.equal(isAllowedOrigin('http://localhost:5173'),true);assert.equal(isAllowedOrigin('https://rajaka-jay.github.io.attacker.invalid'),false);assert.equal(isAllowedOrigin('https://untrusted.invalid'),false);});

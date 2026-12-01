@@ -66,21 +66,10 @@ export default function AdminDestinations() {
     }
   }
 
-  async function loadCategories() {
-    try {
-      setCategories(await getCategories());
-    } catch (loadError) {
-      setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "Could not load categories",
-      );
-    }
-  }
-
   useEffect(() => {
-    void loadDestinations();
-    void loadCategories();
+    let active = true;
+    Promise.all([getDestinations(), getCategories()]).then(([data, categories]) => { if (active) { setDestinations(data); setCategories(categories); } }).catch((error: unknown) => { if (active) setError(error instanceof Error ? error.message : "Could not load destinations"); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
 
   function updateField(
