@@ -34,7 +34,7 @@ function HomePage() {
   const home = pageSettings.home ?? {};
   const navigate = useNavigate();
   const location = useLocation();
-  const [destinations, setDestinations] = useState<Destination[]>(places);
+  const destinations: Destination[] = places;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const [favorites, setFavorites] = useState<number[]>(() => readIds("serendib-favorites"));
@@ -52,9 +52,6 @@ function HomePage() {
   const [showAllPlaces, setShowAllPlaces] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
 
-  useEffect(() => {
-    getDestinations().then((data) => { setDestinations(data); }).catch(() => undefined);
-  }, []);
 
   useEffect(() => {
     if (new URLSearchParams(location.search).get("planner") === "1") setShowPlanner(true);

@@ -1,7 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript'),express=require('express');
-function compile(file,deps){const module={exports:{}};vm.runInNewContext(ts.transpile(fs.readFileSync(file,'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),{module,exports:module.exports,require:name=>deps[name]??require(name),console});return module.exports;}
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),ts=require('typescript'),express=require('express');
+function compile(file,deps){const module={exports:{}};vm.runInNewContext(ts.transpile(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}),{module,exports:module.exports,require:name=>deps[name]??require(name),console});return module.exports;}
 function database(){const state={categories:[],destinations:[],records:[],changes:[]};let seq=200;
  const model=(key)=>({
   findMany:async({where}={})=>state[key].filter(r=>!where||Object.entries(where).every(([k,v])=>r[k]===v)),
