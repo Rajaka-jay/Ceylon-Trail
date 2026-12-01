@@ -21,8 +21,7 @@ createRoot(document.getElementById("root")!).render(
     <HashRouter>
       <button className="hm-skip" onClick={()=>{const main=document.querySelector("main");if(main){main.tabIndex=-1;main.focus();}}}>Skip to content</button>
       <SavedSyncStatus />
-      <GlobalSearch />
-      <ContentBoundary>{version => <App key={window.location.hash.startsWith("#/admin") ? "admin" : version} />}</ContentBoundary>
+      <ContentBoundary>{version => <><GlobalSearch /><App contentVersion={version} /></>}</ContentBoundary>
     </HashRouter>
   </StrictMode>,
 );

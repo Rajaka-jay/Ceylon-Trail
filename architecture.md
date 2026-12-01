@@ -1,6 +1,6 @@
 # Ceylon Trail architecture
 
-Last updated: 2026-12-01 (Asia/Colombo).
+Last updated: 2026-12-02 (Asia/Colombo).
 
 This document describes the implementation in the repository, including its limits. Development and maintenance rules are in [agent.md](agent.md).
 
@@ -37,7 +37,7 @@ The public production domain must be used by the frontend. Vercel branch and dep
 
 | Layer | Implementation |
 | --- | --- |
-| Frontend | React 19, TypeScript, Vite 8, React Router 7, Lucide icons, CSS |
+| Frontend | React 19, TypeScript, Vite 8, React Router 7, Lucide icons, CSS, Three.js, React Three Fiber, Drei and GSAP ScrollTrigger |
 | Backend | Express 5, TypeScript, Node.js 24, Zod, bcryptjs, jsonwebtoken |
 | Database access | Prisma 6.19.3; client and CLI versions pinned together |
 | Database | Neon PostgreSQL; pooled application URL and direct migration URL |
@@ -47,13 +47,14 @@ The public production domain must be used by the frontend. Vercel branch and dep
 | Directory/file | Responsibility |
 | --- | --- |
 | `serendib-frontend/src/main.tsx` | CSS imports, HashRouter, content boundary, app mounting |
-| `serendib-frontend/src/App.tsx` | Homepage, planner, saved places, route configuration |
+| `serendib-frontend/src/App.tsx` | Hash routes, scroll restoration and saved places |
+| `serendib-frontend/src/home/` | Cinematic homepage, graphics quality, island atlas and journey chapters |
 | `serendib-frontend/src/pages/` | Public pages and admin pages |
 | `serendib-frontend/src/api/` | API address, auth/session helpers, destination requests |
 | `serendib-frontend/src/data/` | Shared hydrated content bindings; some legacy/static reference data remains |
 | `serendib-frontend/src/components/ContentBoundary.tsx` | Initial content loading and refresh |
 | `serendib-frontend/src/components/TripRouteMap.tsx` | Interactive tile map and destination markers |
-| `serendib-frontend/public/` | Static assets, logos, bundled Sigiriya image and credit |
+| `serendib-frontend/public/` | Static assets, logos, licensed destination WebPs and attribution |
 | `serendib-backend/src/server.ts` | Express app, middleware, health and legacy destination endpoints |
 | `serendib-backend/src/content.ts` | Shared public snapshot and admin content CRUD |
 | `serendib-backend/src/auth.ts` | Traveler/admin authentication and role checks |
@@ -70,7 +71,7 @@ Hash routing preserves deep links on static GitHub Pages without a server-side r
 
 | Hash path | Purpose |
 | --- | --- |
-| `/` | Hero, interest categories, destinations, journeys, planner, field notes |
+| `/` | Eight landscapes, interactive island atlas, destination and experience discovery, journeys, field notes and planner |
 | `/explore` | Destination search, filtering, sorting, and saved places controls |
 | `/locations` | Full-page interactive map with category/search filters |
 | `/experiences` | Experiences linked to destination IDs |
@@ -445,3 +446,15 @@ ContentBoundary respects Retry-After for failed reads, backs off other failures 
 ## Planner save and handoff · 2026-12-02
 
 The viewport planner now saves title, duration, pace, budget style, traveler type, interests and route IDs in a validated versioned device sketch. Metadata is namespaced by traveler ID or guest; legacy pinned IDs remain browser-local for compatibility. Map/home route additions update the saved sketch and notify the homepage. Trip creation restores these fields, removes IDs no longer present in the content catalog and asks Family/Group travelers to confirm their exact party size. The device itinerary preserves the selected route order. A storage failure keeps the planner open instead of navigating away. This remains a device sketch, not a synchronized private trip until the existing trip creation form is submitted. No backend/schema/dependency changes. Frontend lint/build and seven domain tests pass; live authenticated production writes remain unverified.
+
+## 14. Living homepage
+
+The homepage under `src/home/` renders essential editorial copy, navigation and a bundled Sigiriya photograph immediately. `ContentBoundary` hydrates descriptions, published places, settings, experiences and journeys from `GET /api/content`. The homepage offers content recovery while the snapshot is unavailable, then updates in place when data arrives. Search reads the same published records and keeps recent terms on the current device.
+
+Eight photographic landscapes use a lazily loaded React Three Fiber renderer. The perspective camera moves across a displaced photo mesh, with GLSL mist, light, cloud shadows, water, rain and night effects. Birds and particles sit in separate 3D geometry. The renderer runs while the hero is onscreen and motion is enabled. The session-level intro can be skipped and the scene timer pauses on hover, keyboard focus or user request. GSAP ScrollTrigger drives scroll-relative camera travel and chapter image motion. The page uses native scrolling and browser view transitions for supported destination-card navigation.
+
+Quality selection detects WebGL 2, software renderers, device capability and reduced-motion preference. High and Balanced use different resolutions and particle budgets. Low uses local photography and lightweight CSS effects. Reduced motion freezes automatic transitions and selects the static photography and 2D atlas. Render or context failure restores the underlying photo or atlas. The atlas draws 3D frames on demand while its camera moves and offers SVG geography and ordinary form controls.
+
+The atlas combines a Natural Earth coastline, geoBoundaries administrative boundaries and sampled Mapzen terrain heights. Height is exaggerated for readability. Marker locations are projected from validated CMS coordinates. A landscape can appear as editorial artwork before a matching destination is published. The current public snapshot has no records for Colombo, Jaffna, Sinharaja or Nuwara Eliya, so those four have no CMS-backed pins. The atlas, cards and planner reuse saved place and planner route services. See [asset credits](serendib-frontend/public/images/CREDITS.md) for applicable licenses.
+
+Three.js, React Three Fiber and Drei use MIT licenses. Fiber 9 and Drei 10 accept React 19. GSAP uses its [standard license](https://gsap.com/standard-license/). The homepage uses native scrolling with ScrollTrigger and uses procedural meshes and WebP imagery. The environmental effects are artistic. The Vercel API and Neon schema are unchanged.

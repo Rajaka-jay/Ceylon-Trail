@@ -9,3 +9,11 @@ Four frontend domain tests cover saved retries/account isolation, drafts, overla
 Recovery increment: five frontend tests pass, including server Retry-After seconds/date, invalid headers, capped exponential delay and success reset. Browser confirmed disabled cooldown control after network failure. Frontend lint and production build pass. Backend unchanged.
 
 Planner handoff: seven frontend tests pass, including metadata persistence, identity separation, invalid storage, removed IDs, explicit empty route and route-order preservation. Lint and build pass. No backend changes.
+
+## Living homepage checks · 2026-12-02
+
+- Frontend ESLint, TypeScript and GitHub Pages-mode production build passed. The Pages build uses `/Ceylon-Trail/` and the production API base. Vite reports a size warning for the lazy-loaded Three.js/Fiber chunk, about 243 kB gzip.
+- Seven frontend tests and nine backend tests passed, including isolated PGlite migration coverage. Backend TypeScript compilation passed.
+- Headless Chromium used the production frontend build and a captured response from the live public content API. Desktop checks covered all eight landscapes, pause, graphics override, keyword search, history navigation, 3D and 2D atlas, bookmark action, planner handoff and destination-card navigation.
+- Mobile checks covered 320 px and 600 px with WebGL disabled and 390 px with reduced motion. Each showed the photo hero and 2D atlas, had no horizontal overflow, and supported mobile navigation.
+- Render timing was sampled in headless Chromium with a two-vCPU limit and software WebGL. That environment uses Low automatically. Forcing the 3D renderer on it was visibly slower. Hardware GPU frame rates and live authenticated writes were outside this verification.

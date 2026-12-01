@@ -174,3 +174,9 @@ ContentBoundary respects Retry-After for failed reads, backs off other failures 
 ## Planner save and handoff · 2026-12-02
 
 The viewport planner now saves title, duration, pace, budget style, traveler type, interests and route IDs in a validated versioned device sketch. Metadata is namespaced by traveler ID or guest; legacy pinned IDs remain browser-local for compatibility. Map/home route additions update the saved sketch and notify the homepage. Trip creation restores these fields, removes IDs no longer present in the content catalog and asks Family/Group travelers to confirm their exact party size. The device itinerary preserves the selected route order. A storage failure keeps the planner open instead of navigating away. This remains a device sketch, not a synchronized private trip until the existing trip creation form is submitted. No backend/schema/dependency changes. Frontend lint/build and seven domain tests pass; live authenticated production writes remain unverified.
+
+## Living homepage · 2026-12-02
+
+The homepage opens with a once-per-tab intro and authentic Sri Lanka photography. It layers an optional 3D photo mesh and atmospheric effects over the base scene. Graphics settings, pause and reduced motion control the visual experience. The island atlas supports terrain, province and district filtering, zoom, camera rotation and 2D access. Search and map actions use published CMS records and the existing saved-place and planner services. Continue to use the existing HashRouter, Pages workflow, and Vercel public API.
+
+Run frontend lint, the Pages build, automated suites and a browser check any time renderer entry points or the homepage layout change. Exercise software or unavailable WebGL, reduced motion, keyboard search, map selection, and 320/390/600px navigation. See the architecture and bundled credits for data and asset provenance.

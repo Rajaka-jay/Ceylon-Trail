@@ -3,6 +3,7 @@ import { ArrowLeft, Heart, MapPin } from "lucide-react";
 import {
   Link,
   useParams,
+  useLocation,
 } from "react-router-dom";
 
 import {
@@ -10,6 +11,7 @@ import {
   type Destination,
 } from "../api/destinations";
 import { places } from "../data/travelPlaces";
+import { destinationPhoto } from "../home/sceneData";
 
 
 type DestinationDetailsProps = {
@@ -23,38 +25,28 @@ export default function DestinationDetails({
 }: DestinationDetailsProps) {
   const { id } = useParams<{ id: string }>();
 
-  const [destination, setDestination] =
-    useState<Destination | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { state } = useLocation();
+  const destinationId = Number(id);
+  const publishedPlace = places.find(place => place.id === destinationId);
+  const [request, setRequest] = useState<{ id: number; destination?: Destination; error?: string }>();
 
   useEffect(() => {
-    async function loadDestination() {
-      const destinationId = Number(id);
+    if (!Number.isSafeInteger(destinationId) || destinationId <= 0) return;
+    let active = true;
+    void getDestination(destinationId).then(
+      destination => { if (active) setRequest({ id: destinationId, destination }); },
+      error => {
+        if (active) setRequest({ id: destinationId, error: error instanceof Error ? error.message : "Could not load destination" });
+      },
+    );
+    return () => { active = false; };
+  }, [destinationId]);
 
-      if (!Number.isInteger(destinationId)) {
-        setError("Invalid destination ID");
-        setLoading(false);
-        return;
-      }
-
-      try {
-        setLoading(true);
-        setError("");
-
-        const data = await getDestination(destinationId);
-        setDestination(data);
-      } catch (loadError) {
-        const staticPlace = places.find((place) => place.id === destinationId);
-        if (staticPlace) setDestination(staticPlace as Destination);
-        else setError(loadError instanceof Error ? loadError.message : "Could not load destination");
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    void loadDestination();
-  }, [id]);
+  const validId = Number.isSafeInteger(destinationId) && destinationId > 0;
+  const response = request?.id === destinationId ? request : undefined;
+  const destination = response?.destination ?? publishedPlace;
+  const loading = validId && !response && !destination;
+  const error = validId ? response?.error : "Invalid destination ID";
 
   if (loading) {
     return (
@@ -64,7 +56,7 @@ export default function DestinationDetails({
     );
   }
 
-  if (error || !destination) {
+  if (!destination) {
     return (
       <main className="not-found-page">
         <h1>Destination not found</h1>
@@ -86,9 +78,7 @@ export default function DestinationDetails({
   const categoryName =
     destination.category?.name ?? "Uncategorized";
 
-  const imageSource =
-    destination.imageUrl ||
-    "https://images.unsplash.com/photo-1586613835647-31d8a5e2c33e?auto=format&fit=crop&w=1400&q=85";
+  const imageSource = destinationPhoto(destination.slug, destination.imageUrl);
 
   return (
     <main className="destination-details">
@@ -117,14 +107,13 @@ export default function DestinationDetails({
       </div>
 
       <div className="details-hero">
-        <img
+        {imageSource && <img
+          key={imageSource}
           src={imageSource}
           alt={destination.name}
-          onError={(event) => {
-            event.currentTarget.onerror = null;
-            event.currentTarget.src = "https://images.unsplash.com/photo-1546708973-b339540b5162?auto=format&fit=crop&w=1400&q=85";
-          }}
-        />
+          style={state?.cinematicPhoto ? { viewTransitionName: "destination-landscape" } : undefined}
+          onError={event => { event.currentTarget.hidden = true; }}
+        />}
 
         <div className="details-hero-overlay">
           <div>

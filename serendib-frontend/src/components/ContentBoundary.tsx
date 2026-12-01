@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { API_URL } from '../api/config';
 import { setPlaces } from '../data/travelPlaces';
 import { setGuides } from '../data/guides';
@@ -19,6 +20,7 @@ function ContentRetry({ retryAt }: { retryAt: number }) {
 }
 
 export default function ContentBoundary({ children }: { children: (version: number) => ReactNode }) {
+  const { pathname } = useLocation();
   const [ready, setReady] = useState(false), [error, setError] = useState(''), [version, setVersion] = useState(0);
   const [retryAt, setRetryAt] = useState(0);
   useEffect(() => {
@@ -70,10 +72,10 @@ export default function ContentBoundary({ children }: { children: (version: numb
       window.removeEventListener('ceylon-content-updated', explicit); window.removeEventListener('ceylon-content-retry', explicit);
     };
   }, []);
-  if (!ready && !window.location.hash.startsWith('#/admin')) return <main className="content-loading" aria-live="polite">
+  if (!ready && pathname !== '/' && !pathname.startsWith('/admin')) return <main className="content-loading" aria-live="polite">
     <h1>Ceylon Trail</h1><p>{error || 'Loading the island guide…'}</p>{error && <ContentRetry retryAt={retryAt} />}
   </main>;
-  return <>{ready && error && <div className="content-connection-note" role="status">
-    {error} Showing the last loaded guide. <ContentRetry retryAt={retryAt} />
+  return <>{(ready || pathname === '/') && error && <div className="content-connection-note" role="status">
+    {error}{ready && ' Showing the last loaded guide.'} <ContentRetry retryAt={retryAt} />
   </div>}{children(version)}</>;
 }
