@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowDown, ArrowRight, Bookmark, Check, ChevronRight, Compass, Heart, MapPin, Menu, Search, Sparkles, TrainFront, X } from "lucide-react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import PlanningStory from "./components/PlanningStory";
 import DestinationDetails from "./pages/DestinationDetails";
 import Guides from "./pages/Guides";
 import GuideDetails from "./pages/GuideDetails";
@@ -178,7 +177,7 @@ function HomePage() {
           <div className="hero-copy">
             <p className="hero-kicker"><span /> {home.heroKicker}</p>
             <h1>{home.heroLine1}<br /><em>{home.heroLine2}</em><br />{home.heroLine3}</h1>
-            <p className="hero-subcopy">{home.heroSubtitle}</p><Link className="redesign-primary button-md" to="/trips/new">Plan my trip</Link><p className="hero-proof">Explore the island guide. Save places. Shape each day.</p>
+            <p className="hero-subcopy">{home.heroSubtitle}</p>
             <form className="hero-searchbox" onSubmit={startSearch}>
               <Search size={19} />
               <div className="search-field"><label htmlFor="hero-search">WHERE TO?</label><input id="hero-search" value={query} onChange={(event) => { setQuery(event.target.value); setSuggestionsOpen(true); }} onFocus={() => setSuggestionsOpen(true)} onBlur={() => window.setTimeout(() => setSuggestionsOpen(false), 140)} placeholder="Try Ella, Sigiriya, or the coast" autoComplete="off" /></div>
@@ -226,7 +225,6 @@ function HomePage() {
 
         <section className="travel-notes section-wrap reveal-on-scroll" id="field-notes"><div className="notes-head"><p className="section-overline">BEFORE YOU GO</p><h2>A few useful <em>little things.</em></h2><p>Thoughtful travel begins with simple, up-to-date information.</p></div><div className="notes-grid">{guides.map((guide,index)=><Link key={guide.id} to={`/guides/${guide.slug}`}><span>{String(index+1).padStart(2,"0")}</span><b>{guide.title}</b><p>{guide.excerpt}</p><ChevronRight /></Link>)}</div></section>
       </main>
-      <PlanningStory />
       <footer className="trail-footer"><div className="footer-brand"><BrandMark className="brand-emblem" /><span><b>CEYLON TRAIL</b><small>THE ISLAND, WELL FOUND</small></span></div><p>A field guide to the island we call home.</p><div className="footer-links"><button type="button" onClick={() => document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" })}>Explore</button><button type="button" onClick={() => document.getElementById("planner")?.scrollIntoView({ behavior: "smooth" })}>Trip planner</button><Link to="/experiences">Experiences</Link><Link to="/travel-desk">Travel desk</Link><Link to="/about">About</Link><Link to="/travel-desk">Travel tools</Link></div><small className="copyright">© 2026 Ceylon Trail · Made with care in Sri Lanka</small></footer>
 
       {activePlace && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActivePlace(null); }}><section className="place-modal" role="dialog" aria-modal="true" aria-label={activePlace.name}><button className="modal-close" onClick={() => setActivePlace(null)} aria-label="Close details"><X /></button><img src={activePlace.imageUrl || "https://images.unsplash.com/photo-1546708973-b339540b5162?auto=format&fit=crop&w=1100&q=85"} alt={activePlace.name} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "https://images.unsplash.com/photo-1546708973-b339540b5162?auto=format&fit=crop&w=1100&q=85"; }} /><div className="modal-content"><p className="section-overline">{activePlace.category?.name} · {activePlace.region}</p><h2>{activePlace.name}</h2><p>{activePlace.shortDescription}</p><div className="modal-facts"><span><MapPin />{activePlace.location}</span><span><Compass />{activePlace.duration}</span><span><Sparkles />{activePlace.bestFor}</span></div><div className="modal-actions"><button className="dark-cta" onClick={() => { if (!planned.includes(activePlace.id)) togglePlan(activePlace.id); setShowPlanner(true); setActivePlace(null); }}>Add to my route <ArrowRight size={16} /></button><button className="modal-save" onClick={() => toggleFavorite(activePlace.id)}><Heart size={16} fill={favorites.includes(activePlace.id) ? "currentColor" : "none"} /> {favorites.includes(activePlace.id) ? "Saved" : "Save place"}</button></div></div></section></div>}

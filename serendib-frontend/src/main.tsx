@@ -11,12 +11,10 @@ import SavedSyncStatus from "./components/SavedSyncStatus";
 import "./trips.css";
 import ContentBoundary from "./components/ContentBoundary";
 import "./content-admin.css";
-import "./redesign.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <HashRouter>
-      <button className="skip-content" onClick={()=>{const main=document.querySelector("main");if(main){main.tabIndex=-1;main.focus();main.scrollIntoView();}}}>Skip to content</button>
       <SavedSyncStatus />
       <ContentBoundary>{version => <App key={window.location.hash.startsWith("#/admin") ? "admin" : version} />}</ContentBoundary>
     </HashRouter>

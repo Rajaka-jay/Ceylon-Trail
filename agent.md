@@ -144,8 +144,3 @@ The first milestone adds SavedPlace, PreparationProgress, Trip, TripPreference, 
 Trip routes are `/trips`, `/trips/new`, `/trips/:id`. Reuse the existing map and theme. Guest favorites and drafts require explicit account import; retain account-isolated caches and pending saved-place changes. Label all generated times as estimates. Never imply road routing, live schedules, bookings or opening-hour validation has been implemented.
 
 Use `tests/trips.test.cjs`, frontend `tests/travel-data.test.cjs`, and optional isolated `tests/migrations.test.cjs` alongside the original content test. Document actual production deployment verification separately. AI, payment/booking and collaboration implementation must wait until this foundation is verified.
-
-
-## Visual redesign · 2026-12-01
-
-Applied the user supplied landing-page design guide incrementally: Manrope typography, named scale styles, flat surfaces, navy/teal brand palette, floating navigation, full height mobile navigation, visible focus/skip control, a single hero planning CTA, word reveal benefit section, planning steps and six factual FAQs. The existing hero image, credits, CMS values and trip/auth/admin behavior remain. Existing Lucide icons are retained for compatibility rather than adding a second icon dependency. The homepage search remains available in Explore. `redesign.css` is loaded last; `PlanningStory.tsx` owns the new explanatory sections with IntersectionObserver and reduced motion support. No schema or production environment changes. This is a visual pass, not a legal compliance or accessibility certification.
