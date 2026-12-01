@@ -1,0 +1,135 @@
+# Ceylon Trail — project working guide
+
+Last updated: 2026-12-01 (Asia/Colombo).
+
+## Purpose and continuity
+
+This is the working guide for changes to `Rajaka-jay/Ceylon-Trail`. Read this file and [architecture.md](architecture.md) before changing the project. [AGENTS.md](AGENTS.md) points automated coding agents here.
+
+Keep both documents current as part of each relevant change:
+
+- Update this file when project requirements, working conventions, operational steps, constraints, or outstanding work change.
+- Update `architecture.md` when routes, schemas, data ownership, dependencies, authentication, integrations, deployment, or system behavior change.
+- Record what is implemented and verified separately from proposed work. Never describe a planned feature as shipped.
+- Include documentation updates in the same commit or pull request as the implementation when practical.
+- For documentation-only changes, check accuracy and links; application builds are not needed unless code also changes.
+
+## User requirements
+
+- Preserve the existing navy/indigo, teal, lavender, and cool-white theme and established typography.
+- Keep mobile headers compact, account and saved controls usable, and tap targets at least 44px.
+- Use real, relevant Sri Lankan photographs. Do not add empty image slots or unrelated stock imagery. Preserve required image credits.
+- Keep planning, browsing, account, weather, and content workflows in the project. External map tiles, weather feeds, and currency feeds are integrations; explicit directions links currently open Google Maps.
+- Public content and admin editors must use the same Neon database. Do not restore a separate hardcoded public catalog.
+- Administrators manage destinations, categories, field notes, experiences, journeys, and supported page settings. Preserve authorization on every write.
+- Changes are expected to be completed and published when requested; do not stop after describing a plan.
+
+## Current implementation
+
+- React/TypeScript/Vite frontend: `serendib-frontend/`, deployed on GitHub Pages.
+- Express/TypeScript/Prisma backend: `serendib-backend/`, deployed on Vercel.
+- Neon PostgreSQL stores accounts and published content.
+- Public content loads through `GET /api/content`. `ContentBoundary` hydrates the shared frontend data modules and refreshes on navigation/focus, after admin saves, and every 30 seconds while visible.
+- Admin content editing is at `/admin/destinations` and `/admin/content/:kind`; the dashboard is `/admin/dashboard`.
+- Destination coordinates, interests, visit duration, descriptions, and detail sections are editable. Maps and planning consume those records.
+- Content bootstrap imports the former public catalog once, guarded by `ContentImport(public-guide-v1)`.
+- Admin content mutations and their `AdminChange` activity records are written in a database transaction.
+
+## Important paths
+
+| Area | Path |
+| --- | --- |
+| Public app and hash routes | `serendib-frontend/src/App.tsx` |
+| Public content loading | `serendib-frontend/src/components/ContentBoundary.tsx` |
+| Shared content bindings | `serendib-frontend/src/data/{travelPlaces,guides,siteContent}.ts` |
+| Admin content editor | `serendib-frontend/src/pages/AdminContent.tsx` |
+| Admin overview | `serendib-frontend/src/pages/AdminDashboard.tsx` |
+| Public map | `serendib-frontend/src/components/TripRouteMap.tsx` |
+| Mobile layout | `serendib-frontend/src/mobile-layout.css` |
+| Content editor styling | `serendib-frontend/src/content-admin.css` |
+| Backend app | `serendib-backend/src/server.ts` |
+| Content API, validation, transactions | `serendib-backend/src/content.ts` |
+| Account authentication | `serendib-backend/src/auth.ts` |
+| Schema and migrations | `serendib-backend/prisma/` |
+| One-time public content import | `serendib-backend/src/seed-content.ts` |
+| Imported catalog source | `serendib-backend/src/bootstrap-content.json` |
+| Admin bootstrap | `serendib-backend/src/seed-admin.ts` |
+| Content integration checks | `serendib-backend/tests/content.test.cjs` |
+| Pages deployment | `.github/workflows/deploy-pages.yml` |
+| Vercel build and routing | `serendib-backend/vercel.json` |
+
+## Safe changes to content and storage
+
+1. Inspect the current schema, API, and public consumers before editing a collection.
+2. Make schema changes with a new migration. Keep existing rows, IDs, credentials, and content unless the task explicitly requires changing them.
+3. Preserve the IDs imported from the old guide: saved places and route selections use destination IDs.
+4. Never rerun the legacy `npm run seed` against production casually: that script updates existing sample destinations. Production uses the marker-guarded `seed-content.ts` instead.
+5. Never delete the import marker to refresh content. Use the admin editors, or a separately reviewed data migration.
+6. A successful empty database response is an empty collection. Do not repopulate it from client-side examples after an admin deletion.
+7. Keep writes behind backend `requireAdmin`; the frontend route guard is only a navigation convenience.
+8. Do not expose admin activity records, credentials, account tables, or environment secrets in the public content response.
+9. Keep reference checks: categories with destinations and destinations with linked experiences cannot be deleted until references are reassigned or removed.
+10. Preserve `SiteRecord.revision` checks to prevent stale edits to articles, experiences, journeys, and settings.
+
+## Secrets and environments
+
+- Backend-only: `DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, and optional bootstrap `ADMIN_EMAIL`/`ADMIN_PASSWORD`.
+- Never commit secret values, password hashes, tokens, full database connection strings, or copied production `.env` files.
+- Vite variables are public build output. Only put the public API address in `VITE_API_URL`.
+- Admin passwords are user-chosen; do not invent or publish default credentials. Admin bootstrap creates missing accounts and preserves existing passwords.
+- The production API base is `https://ceylon-trail.vercel.app/api`. The branch/deployment aliases may require Vercel Authentication and must not replace the public production URL in the Pages build.
+
+## Development and validation
+
+Use package commands from their correct directories; running `npx prisma` at repository root can download the wrong Prisma version.
+
+```bash
+cd serendib-backend
+npm ci
+npx prisma generate
+npm run build
+node --test tests/content.test.cjs
+npm run dev
+```
+
+```bash
+cd serendib-frontend
+npm ci
+npm run build
+npm run dev
+```
+
+The frontend development proxy expects the API at `http://localhost:5000`. Configure local backend environment variables before starting it. Apply local migrations only to the intended development database.
+
+For behavior changes, run checks relevant to the changed paths. The content integration checks use an in-memory Prisma substitute; they do not prove that live Neon writes or migrations work. Verify deployments and representative public API reads separately. Never claim production CRUD was exercised when only mocked checks ran.
+
+For UI changes, check representative phone widths (320/390/600px) and desktop. Preserve keyboard labels, focus visibility, loading/error states, image alternatives, and reduced-motion support. If preview infrastructure fails, state that limit and use available build/API checks; do not pretend visual checks passed.
+
+## Publishing and reporting
+
+- Publish source changes to the existing repository; preserve GitHub Pages and Vercel hosting.
+- Frontend changes trigger the Pages workflow. Backend production builds generate Prisma, compile TypeScript, deploy migrations, import content once, and optionally bootstrap the admin.
+- Confirm each deployment's terminal status. Read representative live content endpoints after schema/data changes.
+- Report the outcome, relevant validation, and remaining limitations. Do not expose secrets in logs or replies.
+- Stage source files explicitly. The repository still tracks dependency files under `node_modules`; do not commit installation-generated changes to them as part of feature work.
+
+## Known limitations and follow-up work
+
+- Favorites, route selections, preparation lists, and theme preferences are local to each browser; traveler login does not currently synchronize them to Neon.
+- Authentication uses one-day JWT bearer tokens stored in localStorage. Email verification, password reset, refresh tokens, and server-side session revocation are not implemented.
+- General editorial page settings currently cover the homepage hero/planner and About introduction/story; other fixed interface copy remains in components.
+- The activity log covers the new admin content editor endpoints. Legacy destination mutation endpoints remain for compatibility and do not write this log.
+- `SiteRecord` edits use revision checks; relational category/destination edits currently do not provide equivalent optimistic concurrency control.
+- Guide slugs are validated but are not constrained uniquely within JSON content by the database.
+- The migration/CRUD checks run locally against mocks; production content counts and representative public pages were verified after publication on 2026-12-01.
+- The dependency directories committed to the repository should be removed in a separate cleanup with lockfile/build validation.
+
+## Maintenance record
+
+| Date | Change | Evidence |
+| --- | --- | --- |
+| 2026-12-01 | Fixed public API routing and sign-in configuration | Public API responded; traveler registration, login, and profile verification passed. |
+| 2026-12-01 | Improved mobile header, hero, search, and Sri Lanka image | Build/Pages deployment passed; representative mobile widths reviewed. |
+| 2026-12-01 | Added safe production admin bootstrap | Vercel deployment log confirmed admin account creation. |
+| 2026-12-01 | Unified public/admin content in Neon | 12 destinations, 4 categories, 3 guides, 8 experiences, 3 journeys, 2 settings records returned live; local CRUD checks and both builds passed. |
+| 2026-12-01 | Added project working guide and architecture documentation | Documentation checked against source and deployment configuration. |
