@@ -5,8 +5,9 @@ import { places } from '../data/travelPlaces';
 import { createTrip,type CreateTrip } from '../api/trips';
 import { getUserSession } from '../api/userAuth';
 import { createDeviceTrip,writeDeviceTrip } from '../domain/tripDrafts';
+import { plannerTripInput } from '../domain/plannerSketch';
 const styles=['Culture','Beach','Nature','Wildlife','Adventure','Food','Scenic trains','Family','Honeymoon','Slow travel'];
-export default function TripCreate(){const navigate=useNavigate();const [requestId,setRequestId]=useState(()=>crypto.randomUUID());const [input,setInput]=useState<CreateTrip>(()=>{let ids:number[]=[];try{ids=JSON.parse(localStorage.getItem('ceylon-trail-plan')??'[]');}catch{/* No pinned route */}return {name:'My Sri Lanka journey',durationDays:7,startDate:null,destinationIds:ids.filter(id=>places.some(p=>p.id===id)),preference:{pace:'balanced',budgetLevel:'mid-range',currency:'USD',travelerCount:2,interests:['Culture','Nature'],arrivalAirport:'CMB',departureAirport:'CMB',notes:''}};});const [busy,setBusy]=useState(false),[error,setError]=useState('');
+export default function TripCreate(){const navigate=useNavigate();const [requestId,setRequestId]=useState(()=>crypto.randomUUID());const [input,setInput]=useState<CreateTrip>(()=>plannerTripInput(places.map(p=>p.id)));const [busy,setBusy]=useState(false),[error,setError]=useState('');
  function update<K extends keyof CreateTrip>(key:K,value:CreateTrip[K]){setRequestId(crypto.randomUUID());setInput(current=>({...current,[key]:value}));}
  async function submit(event:FormEvent){event.preventDefault();if(!getUserSession()){saveLocal();return;}setBusy(true);setError('');try{const trip=await createTrip({...input,clientId:requestId});navigate('/trips/'+trip.id);}catch(e){setError(e instanceof Error?e.message:'Could not create the trip');}finally{setBusy(false);}}
  function saveLocal(){const trip=createDeviceTrip(input);writeDeviceTrip(trip);navigate('/trips/'+trip.id);}

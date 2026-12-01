@@ -19,6 +19,7 @@ const TripDetail=lazy(()=>import("./pages/TripDetail"));
 import ProtectedRoute from "./components/ProtectedRoute";
 import UserAccountLink from "./components/UserAccountLink";
 import BrandMark from "./components/BrandMark";
+import { PLAN_CHANGED, savePlannerRoute } from "./domain/plannerSketch";
 import PlannerWorkspace from "./components/PlannerWorkspace";
 import { getDestinations, type Destination } from "./api/destinations";
 import { useSavedPlaces } from "./hooks/useSavedPlaces";
@@ -43,6 +44,7 @@ function HomePage() {
   const [category, setCategory] = useState("All");
   const { ids: favorites } = useSavedPlaces();
   const [planned, setPlanned] = useState<number[]>(() => readIds("ceylon-trail-plan"));
+  useEffect(()=>{const sync=()=>setPlanned(readIds("ceylon-trail-plan"));window.addEventListener(PLAN_CHANGED,sync);return()=>window.removeEventListener(PLAN_CHANGED,sync);},[]);
   const [activePlace, setActivePlace] = useState<Place | null>(null);
   const [showPlanner, setShowPlanner] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
@@ -129,11 +131,8 @@ function HomePage() {
 
   function toggleFavorite(id: number) { toggleSavedPlace(id); }
   function togglePlan(id: number) {
-    setPlanned((current) => {
-      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
-      localStorage.setItem("ceylon-trail-plan", JSON.stringify(next));
-      return next;
-    });
+    const next = planned.includes(id) ? planned.filter((item) => item !== id) : [...planned, id];
+    savePlannerRoute(next);
   }
   function startSearch(event: FormEvent) {
     event.preventDefault();
