@@ -5,9 +5,10 @@ import Header from "../components/Header";
 import TripRouteMap from "../components/TripRouteMap";
 import { places } from "../data/travelPlaces";
 
-const categories = ["All places", ...Array.from(new Set(places.map((place) => place.category?.name ?? "Other")))];
+
 
 export default function LocationsPage() {
+  const categories = ["All places", ...Array.from(new Set(places.map((place) => place.category?.name ?? "Other")))];
   const [activeCategory, setActiveCategory] = useState("All places");
   const [query, setQuery] = useState("");
   const filteredPlaces = useMemo(() => {

@@ -1,6 +1,6 @@
 {
   "installCommand": "npm ci",
-  "buildCommand": "npx prisma generate && npm run build && if [ \"$VERCEL_ENV\" = \"production\" ]; then npx prisma migrate deploy && npm run seed:admin -- --if-configured; fi",
+  "buildCommand": "npx prisma generate && npm run build && if [ \"$VERCEL_ENV\" = \"production\" ]; then npx prisma migrate deploy && npx tsx src/seed-content.ts && npm run seed:admin -- --if-configured; fi",
   "rewrites": [
     {
       "source": "/api/:path*",

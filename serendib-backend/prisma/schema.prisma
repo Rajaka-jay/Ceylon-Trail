@@ -13,6 +13,8 @@ model Category {
   name         String        @unique
   slug         String        @unique
   description  String?
+  imageUrl     String?
+  tag          String?
   destinations Destination[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -26,6 +28,12 @@ model Destination {
   shortDescription String
   imageUrl         String?
   seoDescription   String?
+  tags             String[]            @default([])
+  duration         String              @default("Half day")
+  bestFor          String              @default("Exploring")
+  region           String              @default("Sri Lanka")
+  latitude         Float?
+  longitude        Float?
   categoryId       Int
   category         Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   sections         DestinationSection[]
@@ -64,4 +72,28 @@ model User {
   passwordHash String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model SiteRecord {
+  id        String   @id
+  kind      String
+  key       String
+  data      Json
+  revision  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([kind, key])
+  @@index([kind])
+}
+model ContentImport {
+  id String @id
+  importedAt DateTime @default(now())
+}
+model AdminChange {
+  id Int @id @default(autoincrement())
+  actor String
+  kind String
+  recordId String
+  action String
+  createdAt DateTime @default(now())
 }

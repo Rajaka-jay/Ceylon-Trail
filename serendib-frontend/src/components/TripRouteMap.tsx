@@ -48,6 +48,7 @@ const regionCenters: Record<string, GeoPoint> = {
 };
 
 function coordinatesFor(place: Place, index: number): GeoPoint {
+  if (typeof place.latitude === "number" && typeof place.longitude === "number") return { latitude: place.latitude, longitude: place.longitude };
   const key = place.name.toLowerCase();
   const exact = knownCoordinates[key] ?? Object.entries(knownCoordinates).find(([name]) => key.includes(name))?.[1];
   const region = regionCenters[place.region] ?? initialView;

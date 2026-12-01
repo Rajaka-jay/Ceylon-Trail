@@ -55,13 +55,14 @@ export default function AdminDashboard() {
         <div>
           <p className="eyebrow">SITE ADMINISTRATION</p>
           <h1>Your island guide,<br /><em>well looked after.</em></h1>
-          <p>Manage the destination records that appear across Ceylon Trail.</p>
+          <p>Manage the places, articles, experiences and page content published across Ceylon Trail.</p>
         </div>
         <div className="admin-dashboard-session"><ShieldCheck size={18} /><span>{adminEmail || "Verified admin session"}</span></div>
       </section>
 
       {error && <div className="admin-message admin-message-error" role="alert">{error}</div>}
 
+      <nav className="cms-tabs" aria-label="Content management">{["destinations","categories","guides","experiences","journeys","settings","activity"].map(kind=><Link key={kind} to={kind==="destinations"?"/admin/destinations":`/admin/content/${kind}`}>{kind.charAt(0).toUpperCase()+kind.slice(1)}</Link>)}</nav>
       <section className="admin-dashboard-stats" aria-label="Guide overview">
         <article className="admin-dashboard-stat">
           <span className="admin-dashboard-stat-icon"><MapPin size={18} /></span>

@@ -22,7 +22,7 @@ export default function Explore() {
 
   useEffect(() => {
     getDestinations()
-      .then((data) => { if (data.length) setDestinations(data); })
+      .then((data) => { setDestinations(data); })
       .catch(() => {
         setDestinations(places as Destination[]);
         setError("");

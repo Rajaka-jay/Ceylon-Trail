@@ -16,6 +16,8 @@ export type Destination = {
   shortDescription: string;
   imageUrl: string | null;
   seoDescription: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   categoryId: number;
   category: {
     id: number;
@@ -30,6 +32,8 @@ export type Category = {
   name: string;
   slug: string;
   description: string | null;
+  imageUrl?: string | null;
+  tag?: string | null;
 };
 
 export type DestinationFormValues = {

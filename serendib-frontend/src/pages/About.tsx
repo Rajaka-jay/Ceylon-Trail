@@ -2,27 +2,30 @@ import { ArrowRight, Compass, Leaf, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import Header from "../components/Header";
 
+import { pageSettings } from "../data/siteContent";
+
 export default function About() {
+  const about = pageSettings.about ?? {};
   return (
     <div className="page-shell">
       <Header />
       <main className="about-page">
         <section className="about-hero">
-          <p className="eyebrow">ABOUT SERENDIB</p>
-          <h1>A slower way<br /><em>to see the island.</em></h1>
+          <p className="eyebrow">ABOUT CEYLON TRAIL</p>
+          <h1>{about.title}<br /><em>{about.emphasis}</em></h1>
           <p className="about-lead">
-            Serendib is an independent guide to Sri Lanka for curious travellers who prefer the long way around.
+            {about.lead}
           </p>
         </section>
 
         <section className="about-story">
           <div>
             <p className="eyebrow">OUR POINT OF VIEW</p>
-            <h2>Small roads.<br /><em>Deep days.</em></h2>
+            <h2>{about.storyTitle}<br /><em>{about.storyEmphasis}</em></h2>
           </div>
           <div className="about-copy">
-            <p>We collect the places that make you want to stay a little longer: misty train rides, quiet beaches, ancient paths and meals shared at the end of a long day.</p>
-            <p>Every destination is selected to help you travel with more curiosity and less hurry. Use the journal to plan your route, save the places that speak to you and make the island your own.</p>
+            <p>{about.paragraph1}</p>
+            <p>{about.paragraph2}</p>
           </div>
         </section>
 

@@ -7,11 +7,13 @@ import "./user-access.css";
 import "./admin-dashboard.css";
 import "./mobile-layout.css";
 import App from "./App";
+import ContentBoundary from "./components/ContentBoundary";
+import "./content-admin.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <HashRouter>
-      <App />
+      <ContentBoundary>{version => <App key={window.location.hash.startsWith("#/admin") ? "admin" : version} />}</ContentBoundary>
     </HashRouter>
   </StrictMode>,
 );
