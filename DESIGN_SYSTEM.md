@@ -1,0 +1,3 @@
+# Ceylon Trail design system
+
+Playfair Display headlines, DM Sans controls/body, DM Mono measured metadata. Colors and existing theme tokens remain in index.css. Shared overrides: hallmark-brand.css; full viewport planner: planner-workspace.css; cinematic hero/search/depth effects: cinematic.css. Avoid new literal palettes and parallel animation engines. CSS perspective is an enhancement; no real terrain or WebGL scene is claimed. Reduced motion disables movement. Search and planner use focus management and 44px controls. Keep actual Sri Lankan photographs and their credits. Existing remote-photo licenses still require a comprehensive inventory.

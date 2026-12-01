@@ -70,3 +70,8 @@ Push frontend changes to main for the existing Pages workflow. Keep Vercel roote
 See [architecture.md](architecture.md), [agent.md](agent.md), [technical assessment](docs/implementation-assessment.md) and [milestone report](docs/trip-foundation-report.md).
 
 AI, reservations/payments, collaboration, comprehensive road/opening-hour validation, account recovery and companion mode are later phases, not features of this milestone.
+
+
+## Cinematic discovery update
+
+Use the Search control or Ctrl/Cmd K to search current destinations, field notes and experiences. Page modules are loaded on demand. The map uses only stored valid coordinates and reports unavailable coordinates. Cinematic CSS and subtle perspective effects retain the original palette/type and respect reduced motion. See DESIGN_SYSTEM.md, API_DOCUMENTATION.md, DATABASE_SCHEMA.md, TESTING.md, DEPLOYMENT.md, CHANGELOG.md and docs/premium-upgrade-assessment.md. The assessment records unimplemented parts of the larger product brief.

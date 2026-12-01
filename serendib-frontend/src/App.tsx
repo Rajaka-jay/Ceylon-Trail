@@ -1,21 +1,21 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowDown, ArrowRight, Bookmark, Check, ChevronRight, Compass, Heart, MapPin, Menu, Search, Sparkles,  X } from "lucide-react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import DestinationDetails from "./pages/DestinationDetails";
-import Guides from "./pages/Guides";
-import GuideDetails from "./pages/GuideDetails";
-import AdminContent from "./pages/AdminContent";
-import AdminDashboard from "./pages/AdminDashboard";
-import AdminLogin from "./pages/AdminLogin";
-import Explore from "./pages/Explore";
-import LocationsPage from "./pages/LocationsPage";
-import Experiences from "./pages/Experiences";
-import TravelDesk from "./pages/TravelDesk";
-import UserAccess from "./pages/UserAccess";
-import About from "./pages/About";
-import Trips from "./pages/Trips";
-import TripCreate from "./pages/TripCreate";
-import TripDetail from "./pages/TripDetail";
+const DestinationDetails=lazy(()=>import("./pages/DestinationDetails"));
+const Guides=lazy(()=>import("./pages/Guides"));
+const GuideDetails=lazy(()=>import("./pages/GuideDetails"));
+const AdminContent=lazy(()=>import("./pages/AdminContent"));
+const AdminDashboard=lazy(()=>import("./pages/AdminDashboard"));
+const AdminLogin=lazy(()=>import("./pages/AdminLogin"));
+const Explore=lazy(()=>import("./pages/Explore"));
+const LocationsPage=lazy(()=>import("./pages/LocationsPage"));
+const Experiences=lazy(()=>import("./pages/Experiences"));
+const TravelDesk=lazy(()=>import("./pages/TravelDesk"));
+const UserAccess=lazy(()=>import("./pages/UserAccess"));
+const About=lazy(()=>import("./pages/About"));
+const Trips=lazy(()=>import("./pages/Trips"));
+const TripCreate=lazy(()=>import("./pages/TripCreate"));
+const TripDetail=lazy(()=>import("./pages/TripDetail"));
 import ProtectedRoute from "./components/ProtectedRoute";
 import UserAccountLink from "./components/UserAccountLink";
 import BrandMark from "./components/BrandMark";
@@ -157,7 +157,7 @@ function HomePage() {
 
       <main id="top">
         <section className="trail-hero">
-          <img className="hero-photo" src={home.heroImage} alt={home.heroImageAlt} width="1920" height="1440" fetchPriority="high" />
+          <img className="hero-photo" src={home.heroImage?.endsWith("/images/sigiriya-hero.webp") ? `${import.meta.env.BASE_URL}images/sigiriya-hero.webp` : home.heroImage} onError={(event) => { event.currentTarget.style.visibility = "hidden"; }} alt={home.heroImageAlt} width="1920" height="1440" fetchPriority="high" />
           <div className="hero-shade" />
           <div className="hero-copy">
             <p className="hero-kicker"><span /> {home.heroKicker}</p>
@@ -303,5 +303,5 @@ export default function App() {
     };
   }, []);
 
-  return <Routes><Route path="/" element={<HomePage />} /><Route path="/trips" element={<Trips />} /><Route path="/trips/new" element={<TripCreate />} /><Route path="/trips/:id" element={<TripDetail />} /><Route path="/saved" element={<SavedPage />} /><Route path="/explore" element={<Explore />} /><Route path="/locations" element={<LocationsPage />} /><Route path="/experiences" element={<Experiences />} /><Route path="/travel-desk" element={<TravelDesk />} /><Route path="/about" element={<About />} /><Route path="/guides" element={<Guides />} /><Route path="/guides/:slug" element={<GuideDetails />} /><Route path="/destinations/:id" element={<DestinationDetailsRoute />} /><Route path="/admin/login" element={<AdminLogin />} /><Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} /><Route path="/admin/destinations" element={<ProtectedRoute><AdminContent fixedKind="destinations" /></ProtectedRoute>} /><Route path="/admin/content/:kind" element={<ProtectedRoute><AdminContent /></ProtectedRoute>} /><Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} /><Route path="/login" element={<UserAccess />} /><Route path="/register" element={<UserAccess />} /><Route path="/account" element={<UserAccess />} /><Route path="*" element={<LegacySectionRedirect />} /></Routes>;
+  return <Suspense fallback={<main className="route-skeleton" role="status" aria-label="Loading page"><span/><span/><span/><p>Opening Ceylon Trail…</p></main>}><Routes><Route path="/" element={<HomePage />} /><Route path="/trips" element={<Trips />} /><Route path="/trips/new" element={<TripCreate />} /><Route path="/trips/:id" element={<TripDetail />} /><Route path="/saved" element={<SavedPage />} /><Route path="/explore" element={<Explore />} /><Route path="/locations" element={<LocationsPage />} /><Route path="/experiences" element={<Experiences />} /><Route path="/travel-desk" element={<TravelDesk />} /><Route path="/about" element={<About />} /><Route path="/guides" element={<Guides />} /><Route path="/guides/:slug" element={<GuideDetails />} /><Route path="/destinations/:id" element={<DestinationDetailsRoute />} /><Route path="/admin/login" element={<AdminLogin />} /><Route path="/admin/dashboard" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} /><Route path="/admin/destinations" element={<ProtectedRoute><AdminContent fixedKind="destinations" /></ProtectedRoute>} /><Route path="/admin/content/:kind" element={<ProtectedRoute><AdminContent /></ProtectedRoute>} /><Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} /><Route path="/login" element={<UserAccess />} /><Route path="/register" element={<UserAccess />} /><Route path="/account" element={<UserAccess />} /><Route path="*" element={<LegacySectionRedirect />} /></Routes></Suspense>;
 }

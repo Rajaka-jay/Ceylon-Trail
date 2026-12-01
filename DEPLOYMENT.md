@@ -1,0 +1,3 @@
+# Deployment
+
+Preserve GitHub Pages frontend, Vercel backend root serendib-backend, and Neon PostgreSQL. Pages builds with public VITE_API_URL=https://ceylon-trail.vercel.app/api and Vite base /Ceylon-Trail/. Keep HashRouter URLs. Backend secrets: DATABASE_URL, DIRECT_URL, JWT_SECRET; optional admin bootstrap credentials remain backend-only. Prisma CLI/client stay pinned together. Production build applies additive migrations and marker-guarded import. No new environment variable or infrastructure is required for search/CSS motion/code splitting. Deploy Pages from main; check workflow conclusion before reporting success. Network credentials and dependency directories must not be committed.

@@ -1,0 +1,3 @@
+# API documentation
+
+Base: https://ceylon-trail.vercel.app/api. See architecture.md for complete existing route tables. Public: /content, /destinations, /destinations/:id, /categories, /health. Auth: /auth/register, /auth/user/login, /auth/me, /auth/login (admin), /auth/admin/me. Admin /admin/content/:kind GET/POST and /:id PUT/DELETE use requireAdmin; kind is destinations/categories/guides/experiences/journeys/settings. Activity is read-only. Private /trips and /me/saved-places use traveler identity and ownership. New global search reads the hydrated public content snapshot; it adds no public account/trip search endpoint. Unknown map coordinates are omitted, never inferred. No endpoint changes in this increment.

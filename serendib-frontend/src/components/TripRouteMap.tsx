@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Landmark, Waves, Leaf, Binoculars, Mountain, Compass, ExternalLink, MapPin, Minus, Navigation, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { storedCoordinates } from "../domain/geography";
+import { toggleSavedPlace } from "../api/savedPlaces";
 import type { Place } from "../data/travelPlaces";
 
 type Props = { selectedId?:number; onSelect?:(id:number)=>void; workspace?:boolean; itinerary: Place[]; showDirections?: boolean; fullPage?: boolean; eyebrow?: string; title?: string };
@@ -13,50 +15,6 @@ type PlaceKind = "culture" | "beach" | "nature" | "wildlife" | "adventure";
 const TILE_SIZE = 256;
 const TILE_URL = "https://tile.openstreetmap.org";
 const initialView: MapView = { longitude: 80.72, latitude: 7.82, zoom: 7 };
-
-const knownCoordinates: Record<string, GeoPoint> = {
-  sigiriya: { longitude: 80.7603, latitude: 7.957 },
-  ella: { longitude: 81.0466, latitude: 6.8667 },
-  "galle fort": { longitude: 80.221, latitude: 6.0535 },
-  "yala national park": { longitude: 81.52, latitude: 6.37 },
-  yala: { longitude: 81.52, latitude: 6.37 },
-  mirissa: { longitude: 80.459, latitude: 5.948 },
-  anuradhapura: { longitude: 80.4037, latitude: 8.3114 },
-  kandy: { longitude: 80.6337, latitude: 7.2906 },
-  trincomalee: { longitude: 81.2152, latitude: 8.5874 },
-  "horton plains": { longitude: 80.8, latitude: 6.8 },
-  polonnaruwa: { longitude: 81.0, latitude: 7.9403 },
-  "arugam bay": { longitude: 81.84, latitude: 6.84 },
-  minneriya: { longitude: 80.9, latitude: 8.03 },
-  colombo: { longitude: 79.8612, latitude: 6.9271 },
-  nuwara: { longitude: 80.7891, latitude: 6.9497 },
-  jaffna: { longitude: 80.0074, latitude: 9.6615 },
-  batticaloa: { longitude: 81.6924, latitude: 7.7102 },
-  pasikudah: { longitude: 81.566, latitude: 7.923 },
-  negombo: { longitude: 79.8358, latitude: 7.2083 },
-  wilpattu: { longitude: 80.0, latitude: 8.45 },
-  "adams peak": { longitude: 80.4994, latitude: 6.8096 },
-};
-
-const regionCenters: Record<string, GeoPoint> = {
-  "Cultural Triangle": { longitude: 80.75, latitude: 8.05 },
-  "Hill Country": { longitude: 80.78, latitude: 7.1 },
-  "South Coast": { longitude: 80.58, latitude: 6.05 },
-  "East Coast": { longitude: 81.65, latitude: 7.65 },
-  Southeast: { longitude: 81.45, latitude: 6.55 },
-  "West Coast": { longitude: 79.9, latitude: 7.25 },
-};
-
-function coordinatesFor(place: Place, index: number): GeoPoint {
-  if (typeof place.latitude === "number" && typeof place.longitude === "number") return { latitude: place.latitude, longitude: place.longitude };
-  const key = place.name.toLowerCase();
-  const exact = knownCoordinates[key] ?? Object.entries(knownCoordinates).find(([name]) => key.includes(name))?.[1];
-  const region = regionCenters[place.region] ?? initialView;
-  return exact ?? {
-    longitude: region.longitude + ((index % 3) - 1) * 0.08,
-    latitude: region.latitude + ((index % 4) - 1.5) * 0.07,
-  };
-}
 
 function toWorld(point: GeoPoint, zoom: number): Point {
   const scale = TILE_SIZE * 2 ** zoom;
@@ -86,8 +44,8 @@ function getPlaceKind(place: Place): PlaceKind {
 const icons={culture:Landmark,beach:Waves,nature:Leaf,wildlife:Binoculars,adventure:Mountain};
 function PlaceEmoji({kind}:{kind:PlaceKind}){const Icon=icons[kind];return <Icon size={20} strokeWidth={1.8} aria-hidden="true"/>;}
 
-function googleDirectionsFor(place: Place, index: number) {
-  const point = coordinatesFor(place, index);
+function googleDirectionsFor(place: Place) {
+  const point = storedCoordinates(place)!;
   const parameters = new URLSearchParams({
     api: "1",
     destination: `${point.latitude},${point.longitude}`,
@@ -130,6 +88,7 @@ export default function TripRouteMap({ selectedId,onSelect,workspace=false,itine
   const [isDragging, setIsDragging] = useState(false);
   const [tilesFailed, setTilesFailed] = useState(false);
   const [mapReady, setMapReady] = useState(false);
+  const [actionStatus, setActionStatus] = useState("");
 
   useEffect(() => {
     const element = mapRef.current;
@@ -144,10 +103,10 @@ export default function TripRouteMap({ selectedId,onSelect,workspace=false,itine
     return () => observer.disconnect();
   }, []);
 
-  const places = useMemo(() => itinerary.map((place, index) => ({
+  const places = useMemo(() => itinerary.filter(place=>storedCoordinates(place)!==null).map((place, index) => ({
     place,
     index,
-    point: coordinatesFor(place, index),
+    point: storedCoordinates(place)!,
     kind: getPlaceKind(place),
   })), [itinerary]);
   const centerWorld = useMemo(() => toWorld(view, view.zoom), [view]);
@@ -156,8 +115,11 @@ export default function TripRouteMap({ selectedId,onSelect,workspace=false,itine
   const activeIndex = controlled>=0?controlled:Math.min(selectedIndex, Math.max(0, places.length - 1));
   const selected = places[activeIndex];
 
+  useEffect(()=>{const p=places.find(p=>p.place.id===selectedId);if(!p)return;const frame=requestAnimationFrame(()=>setView(current=>({...current,...p.point})));return()=>cancelAnimationFrame(frame);},[selectedId,places]);
+
   function selectStop(index: number) {
     setSelectedIndex(index);onSelect?.(places[index].place.id);
+    setView(current=>({...current,...places[index].point}));
   }
 
   function zoomBy(amount: number) {
@@ -165,7 +127,8 @@ export default function TripRouteMap({ selectedId,onSelect,workspace=false,itine
   }
 
   function resetView() {
-    setView(initialView);
+    if(!places.length){setView(initialView);return;}
+    const coords=places.map(p=>toWorld(p.point,0));const xs=coords.map(p=>p.x),ys=coords.map(p=>p.y);const center={x:(Math.min(...xs)+Math.max(...xs))/2,y:(Math.min(...ys)+Math.max(...ys))/2};const spanX=Math.max(1,Math.max(...xs)-Math.min(...xs)),spanY=Math.max(1,Math.max(...ys)-Math.min(...ys));const zoom=Math.max(5,Math.min(10,Math.floor(Math.log2(Math.min(Math.max(1,viewport.width-100)/spanX,Math.max(1,viewport.height-100)/spanY)))));setView({...fromWorld(center,0),zoom});
   }
 
   function startDrag(event: ReactPointerEvent<HTMLDivElement>) {
@@ -202,6 +165,7 @@ export default function TripRouteMap({ selectedId,onSelect,workspace=false,itine
         {!fullPage && <Link className="trip-map-full-page-link" to="/locations">Open full locations map</Link>}
         <span className="trip-map-count"><MapPin size={15} /> {itinerary.length} {itinerary.length === 1 ? "place" : "places"}</span>
       </div>
+      {places.length<itinerary.length&&<p className="map-coordinate-warning" role="status">{itinerary.length-places.length} places have no valid stored coordinates. They are omitted from the map until an editor adds coordinates.</p>}
       <div className="trip-map-layout">
         <div
           ref={mapRef}
@@ -248,10 +212,10 @@ export default function TripRouteMap({ selectedId,onSelect,workspace=false,itine
               <button type="button" className={index === activeIndex ? "trip-map-stop is-selected" : "trip-map-stop"} onClick={() => selectStop(index)} aria-pressed={index === activeIndex}>
                 <span className={`trip-map-stop-icon trip-map-pin--${kind}`}><PlaceEmoji kind={kind} /></span><span><b>{place.name}</b><small>{place.region}</small></span><MapPin size={15} />
               </button>
-              {showDirections && <a className="trip-map-row-directions" href={googleDirectionsFor(place,index)} target="_blank" rel="noopener noreferrer" aria-label={`Get Google Maps driving directions to ${place.name}`} title={`Directions to ${place.name}`}><Navigation size={16} /></a>}
+              {showDirections && <a className="trip-map-row-directions" href={googleDirectionsFor(place)} target="_blank" rel="noopener noreferrer" aria-label={`Get Google Maps driving directions to ${place.name}`} title={`Directions to ${place.name}`}><Navigation size={16} /></a>}
             </div>
           ))}</div>
-          {selected && <div className="trip-map-selected"><p>SELECTED PLACE · {String(activeIndex + 1).padStart(2, "0")}</p><h5>{selected.place.name}</h5><span>{selected.place.location}</span><small>{selected.place.shortDescription}</small>{showDirections && <a className="trip-map-directions" href={googleDirectionsFor(selected.place,activeIndex)} target="_blank" rel="noopener noreferrer"><Navigation size={16} /> Get Google directions <ExternalLink size={13} /></a>}</div>}
+          {selected && <div className="trip-map-selected"><p>SELECTED PLACE · {String(activeIndex + 1).padStart(2, "0")}</p><h5>{selected.place.name}</h5><span>{selected.place.location}</span><small>{selected.place.shortDescription}</small><div className="map-preview-actions"><button type="button" onClick={()=>{toggleSavedPlace(selected.place.id);setActionStatus("Saved places updated.");}}>Save place</button><button type="button" onClick={()=>{try{const raw:unknown=JSON.parse(localStorage.getItem('ceylon-trail-plan')??'[]');const ids=Array.isArray(raw)?raw.filter((id):id is number=>Number.isInteger(id)):[];localStorage.setItem('ceylon-trail-plan',JSON.stringify([...new Set([...ids,selected.place.id])]));setActionStatus('Added to your device route.');}catch{setActionStatus('Could not save on this device. Check browser storage.');}}}>Add to route</button><Link to={`/destinations/${selected.place.id}`}>View destination</Link></div><small role="status">{actionStatus}</small>{showDirections && <a className="trip-map-directions" href={googleDirectionsFor(selected.place)} target="_blank" rel="noopener noreferrer"><Navigation size={16} /> Get Google directions <ExternalLink size={13} /></a>}</div>}
           <p className="trip-map-note">Drag to explore the street map. Choose any marker or destination to see its details.</p>
         </div>
       </div>

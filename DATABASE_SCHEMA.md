@@ -1,0 +1,3 @@
+# Database schema
+
+Prisma schema in serendib-backend/prisma/schema.prisma is authoritative. Existing editorial models: Category → Destination → DestinationSection, SiteRecord, ContentImport, AdminChange. Identity: AdminUser separate from User. Traveler foundation: SavedPlace, PreparationProgress, Trip, TripPreference, Itinerary, ItineraryDay, ItineraryItem. Trip owner/revision/deletedAt govern private edits. Destination coordinates are nullable; null means unavailable, not a guessed position. Preserve existing integer IDs and public-guide-v1 import marker. This cinematic/search increment adds no migrations and performs no production reset or seed.
