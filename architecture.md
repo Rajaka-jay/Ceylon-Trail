@@ -415,3 +415,8 @@ Writes use Zod; trip mutations are transactional. Foreign-owner resources return
 Backend domain/API checks cover dates, buffers, conflicts, ownership, JWT role separation, revisions, locking, saved places and archival. Frontend domain tests cover sync/retry and guest/account isolation. Optional PGlite tests apply the SQL migrations to an isolated PostgreSQL engine and check existing IDs/import markers, checks, uniqueness and cascades. These are separate from live Neon verification. Browser QA exercised guest creation/edit/save/reload, conflicts/map and mobile navigation at 320/390px. No new production traveler or admin write is claimed by these tests.
 
 CORS now permits exact Pages/production origins and localhost development, plus optional comma-separated `CORS_ORIGINS`. JWT storage/expiration behavior remains the existing bearer-token architecture; password recovery, email verification, server revocation and rate limiting remain follow-up work.
+
+
+## Full viewport planner · 2026-12-02
+
+The homepage planner is now PlannerWorkspace: fixed 100dvh shell, stationary map, separately scrollable preferences and itinerary, mobile Overview/Map/Itinerary navigation, body scroll lock, Escape/focus trap and browser fullscreen fallback. Reuses TripRouteMap with controlled selection, Lucide category markers and dashed sequence lines (not road routing). Day filters affect both map/list; add/remove/reorder and saved hearts work. Device sketch export/save and handoff to existing private trip creation remain. No backend or dependency changes. Costs, weather, sharing, optimization and activity locking remain in later/private-editor flows; the workspace does not invent them.

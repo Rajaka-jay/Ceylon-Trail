@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowDown, ArrowRight, Bookmark, Check, ChevronRight, Compass, Heart, MapPin, Menu, Search, Sparkles, TrainFront, X } from "lucide-react";
+import { ArrowDown, ArrowRight, Bookmark, Check, ChevronRight, Compass, Heart, MapPin, Menu, Search, Sparkles,  X } from "lucide-react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import DestinationDetails from "./pages/DestinationDetails";
 import Guides from "./pages/Guides";
@@ -19,7 +19,7 @@ import TripDetail from "./pages/TripDetail";
 import ProtectedRoute from "./components/ProtectedRoute";
 import UserAccountLink from "./components/UserAccountLink";
 import BrandMark from "./components/BrandMark";
-import TripRouteMap from "./components/TripRouteMap";
+import PlannerWorkspace from "./components/PlannerWorkspace";
 import { getDestinations, type Destination } from "./api/destinations";
 import { useSavedPlaces } from "./hooks/useSavedPlaces";
 import { toggleSavedPlace, setSavedPlace } from "./api/savedPlaces";
@@ -28,7 +28,6 @@ import { guides } from "./data/guides";
 
 import { interestCategories as categories, journeys as packages, pageSettings } from "./data/siteContent";
 const aliases: Record<string, string> = { "thresch-incomalee": "trincomalee", trinco: "trincomalee", "sri lanka": "" };
-const interests = ["Culture", "Beach", "Nature", "Wildlife", "Adventure"];
 
 
 function readIds(key: string): number[] {
@@ -47,12 +46,12 @@ function HomePage() {
   const [activePlace, setActivePlace] = useState<Place | null>(null);
   const [showPlanner, setShowPlanner] = useState(false);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
-  const [tripDays, setTripDays] = useState(7);
-  const [pace, setPace] = useState("Balanced");
-  const [budget, setBudget] = useState("Mid-range");
-  const [travellers, setTravellers] = useState("Couple");
-  const [selectedInterests, setSelectedInterests] = useState<string[]>(["Culture", "Nature"]);
-  const [itinerary, setItinerary] = useState<Place[]>([]);
+
+
+
+
+
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showAllPlaces, setShowAllPlaces] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -141,20 +140,6 @@ function HomePage() {
     setSuggestionsOpen(false);
     document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" });
   }
-  function buildTrip() {
-    const wanted = selectedInterests.map((item) => item.toLowerCase());
-    const matches = enrichedPlaces.filter((place) => place.tags.some((tag) => wanted.some((interest) => tag.includes(interest) || interest.includes(tag))));
-    const pool = matches.length ? matches : enrichedPlaces;
-    const countPerDay = pace === "Relaxed" ? 1 : pace === "Fast-paced" ? 3 : 2;
-    const limit = Math.min(tripDays * countPerDay, pool.length);
-    const ordered = [...pool].sort((a, b) => {
-      const order = ["Cultural Triangle", "Hill Country", "South Coast", "East Coast", "Southeast"];
-      return order.indexOf(a.region) - order.indexOf(b.region);
-    });
-    const pinned = planned.map((id) => enrichedPlaces.find((place) => place.id === id)).filter((place): place is Place => Boolean(place));
-    const selected = [...new Map([...pinned, ...ordered].map((place) => [place.id, place])).values()].slice(0, Math.max(limit, pinned.length));
-    setItinerary(selected);
-  }
   const shownPlaces = showAllPlaces ? filtered : filtered.slice(0, 6);
 
   return (
@@ -218,7 +203,7 @@ function HomePage() {
 
         <section className="journeys-section section-wrap reveal-on-scroll" id="journeys">
           <div className="section-heading-row"><div><p className="section-overline">A GOOD PLACE TO START</p><h2>Journeys, <em>already taking shape.</em></h2></div><p className="section-aside">A few thoughtful routes for your first sketch. Make them yours with the trip planner.</p></div>
-          <div className="journey-grid">{packages.map((item, index) => <article className="journey-card tilt-card" key={item.title}><div className="journey-image"><img src={item.image} alt="" loading="lazy" /><span>{item.tag}</span></div><div className="journey-body"><div className="journey-meta"><span>{item.days}</span><span>0{index + 1}</span></div><h3>{item.title}</h3><p>{item.route}</p><button onClick={() => { setTripDays(Number.parseInt(item.days, 10)); setShowPlanner(true); }}>Make it your own <ArrowRight size={15} /></button></div></article>)}</div>
+          <div className="journey-grid">{packages.map((item, index) => <article className="journey-card tilt-card" key={item.title}><div className="journey-image"><img src={item.image} alt="" loading="lazy" /><span>{item.tag}</span></div><div className="journey-body"><div className="journey-meta"><span>{item.days}</span><span>0{index + 1}</span></div><h3>{item.title}</h3><p>{item.route}</p><button onClick={() => {  setShowPlanner(true); }}>Make it your own <ArrowRight size={15} /></button></div></article>)}</div>
         </section>
 
         <section className="planner-banner reveal-on-scroll" id="planner"><div className="planner-banner-art"><img src={home.plannerImage} alt="A train crossing tea plantations in Sri Lanka’s hill country" loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1100&q=85"; }} /></div><div className="planner-banner-copy"><p className="section-overline">YOUR TRIP, YOUR RHYTHM</p><h2>{home.plannerTitle}<br /><em>{home.plannerEmphasis}</em></h2><p>{home.plannerDescription}</p><button className="dark-cta" onClick={() => setShowPlanner(true)}>Build my island route <ArrowRight size={16} /></button></div><div className="planner-number">02 <span>/ 04</span></div></section>
@@ -229,7 +214,7 @@ function HomePage() {
 
       {activePlace && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActivePlace(null); }}><section className="place-modal" role="dialog" aria-modal="true" aria-label={activePlace.name}><button className="modal-close" onClick={() => setActivePlace(null)} aria-label="Close details"><X /></button><img src={activePlace.imageUrl || "https://images.unsplash.com/photo-1546708973-b339540b5162?auto=format&fit=crop&w=1100&q=85"} alt={activePlace.name} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "https://images.unsplash.com/photo-1546708973-b339540b5162?auto=format&fit=crop&w=1100&q=85"; }} /><div className="modal-content"><p className="section-overline">{activePlace.category?.name} · {activePlace.region}</p><h2>{activePlace.name}</h2><p>{activePlace.shortDescription}</p><div className="modal-facts"><span><MapPin />{activePlace.location}</span><span><Compass />{activePlace.duration}</span><span><Sparkles />{activePlace.bestFor}</span></div><div className="modal-actions"><button className="dark-cta" onClick={() => { if (!planned.includes(activePlace.id)) togglePlan(activePlace.id); setShowPlanner(true); setActivePlace(null); }}>Add to my route <ArrowRight size={16} /></button><button className="modal-save" onClick={() => toggleFavorite(activePlace.id)}><Heart size={16} fill={favorites.includes(activePlace.id) ? "currentColor" : "none"} /> {favorites.includes(activePlace.id) ? "Saved" : "Save place"}</button></div></div></section></div>}
 
-      {showPlanner && <div className="modal-backdrop planner-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowPlanner(false); }}><section className="planner-modal" role="dialog" aria-modal="true" aria-label="Build your trip"><button className="modal-close" onClick={() => setShowPlanner(false)} aria-label="Close planner"><X /></button><div className="planner-modal-heading"><p className="section-overline">A ROUTE THAT FEELS LIKE YOU</p><h2>Let’s plan a <em>little escape.</em></h2><p>Start with a few choices. You can change everything later.</p></div><div className="planner-form"><label className="days-label">How many days? <span>{tripDays} days</span><input type="range" min="1" max="30" value={tripDays} onChange={(event) => { setTripDays(Number(event.target.value)); setItinerary([]); }} /></label><fieldset><legend>What calls to you?</legend><div className="interest-options">{interests.map((item) => <button type="button" key={item} className={selectedInterests.includes(item) ? "option-chip selected" : "option-chip"} onClick={() => setSelectedInterests((current) => current.includes(item) ? current.filter((interest) => interest !== item) : [...current, item])}>{selectedInterests.includes(item) && <Check size={14} />}{item}</button>)}</div></fieldset><div className="planner-selects"><label>Your pace<select value={pace} onChange={(event) => setPace(event.target.value)}><option>Relaxed</option><option>Balanced</option><option>Fast-paced</option></select></label><label>Travel style<select value={budget} onChange={(event) => setBudget(event.target.value)}><option>Backpacker</option><option>Mid-range</option><option>Comfort</option></select></label><label>Who’s going?<select value={travellers} onChange={(event) => setTravellers(event.target.value)}><option>Solo</option><option>Couple</option><option>Family</option><option>Group</option></select></label></div><button className="dark-cta generate-trip" onClick={buildTrip}>Sketch my route <Sparkles size={16} /></button>{itinerary.length > 0 && <div className="itinerary-result"><div className="itinerary-title"><div><p className="section-overline">YOUR FIRST DRAFT · {budget.toUpperCase()} · {travellers.toUpperCase()}</p><h3>A route with room to breathe</h3></div><button onClick={() => setItinerary([])}>Edit choices</button></div><p className="itinerary-note"><TrainFront size={15} /> Travel time varies by road and rail. Leave space between regions and check current transport updates.</p><ol>{itinerary.map((place, index) => <li key={place.id}><span className="day-number">DAY {Math.floor(index / (pace === "Relaxed" ? 1 : pace === "Fast-paced" ? 3 : 2)) + 1}</span><div><b>{place.name}</b><small>{place.region} · {place.duration}</small></div><button onClick={() => togglePlan(place.id)} aria-label="Save this stop">{planned.includes(place.id) ? <Check size={17} /> : <Bookmark size={17} />}</button></li>)}</ol><p className="planner-disclaimer">A planning sketch, not a live booking or transport schedule. Confirm opening days, seasonal conditions and transport before setting out.</p><TripRouteMap itinerary={itinerary} /><button className="dark-cta" onClick={()=>{localStorage.setItem("ceylon-trail-plan",JSON.stringify(itinerary.map(p=>p.id)));navigate("/trips/new");}}>Create an editable trip</button></div>}</div></section></div>}
+      {showPlanner && <PlannerWorkspace places={enrichedPlaces} initial={planned.map(id=>enrichedPlaces.find(p=>p.id===id)).filter((p):p is Place=>Boolean(p))} onClose={()=>setShowPlanner(false)} />}
     </div>
   );
 }

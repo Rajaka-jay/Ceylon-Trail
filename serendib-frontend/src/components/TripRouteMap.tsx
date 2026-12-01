@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Compass, ExternalLink, MapPin, Minus, Navigation, Plus } from "lucide-react";
+import { Landmark, Waves, Leaf, Binoculars, Mountain, Compass, ExternalLink, MapPin, Minus, Navigation, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Place } from "../data/travelPlaces";
 
-type Props = { itinerary: Place[]; showDirections?: boolean; fullPage?: boolean; eyebrow?: string; title?: string };
+type Props = { selectedId?:number; onSelect?:(id:number)=>void; workspace?:boolean; itinerary: Place[]; showDirections?: boolean; fullPage?: boolean; eyebrow?: string; title?: string };
 type Point = { x: number; y: number };
 type GeoPoint = { longitude: number; latitude: number };
 type MapView = GeoPoint & { zoom: number };
@@ -83,24 +83,8 @@ function getPlaceKind(place: Place): PlaceKind {
   return "nature";
 }
 
-const emojiForKind: Record<PlaceKind, string> = {
-  culture: "🏛️",
-  beach: "🏖️",
-  nature: "🌿",
-  wildlife: "🐘",
-  adventure: "🥾",
-};
-
-function PlaceEmoji({ kind }: { kind: PlaceKind }) {
-  const label: Record<PlaceKind, string> = {
-    culture: "Culture and heritage",
-    beach: "Beach and coast",
-    nature: "Nature",
-    wildlife: "Wildlife",
-    adventure: "Adventure",
-  };
-  return <span className="trip-place-emoji" role="img" aria-label={label[kind]}>{emojiForKind[kind]}</span>;
-}
+const icons={culture:Landmark,beach:Waves,nature:Leaf,wildlife:Binoculars,adventure:Mountain};
+function PlaceEmoji({kind}:{kind:PlaceKind}){const Icon=icons[kind];return <Icon size={20} strokeWidth={1.8} aria-hidden="true"/>;}
 
 function googleDirectionsFor(place: Place, index: number) {
   const point = coordinatesFor(place, index);
@@ -137,7 +121,7 @@ function tilesFor(view: MapView, width: number, height: number): Tile[] {
   return tiles;
 }
 
-export default function TripRouteMap({ itinerary, showDirections = false, fullPage = false, eyebrow = "YOUR ROUTE, ON THE ISLAND", title = "Places on your map" }: Props) {
+export default function TripRouteMap({ selectedId,onSelect,workspace=false,itinerary, showDirections = false, fullPage = false, eyebrow = "YOUR ROUTE, ON THE ISLAND", title = "Places on your map" }: Props) {
   const mapRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ pointerId: number; x: number; y: number; centerX: number; centerY: number } | null>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -168,11 +152,12 @@ export default function TripRouteMap({ itinerary, showDirections = false, fullPa
   })), [itinerary]);
   const centerWorld = useMemo(() => toWorld(view, view.zoom), [view]);
   const tiles = useMemo(() => tilesFor(view, viewport.width, viewport.height), [view, viewport]);
-  const activeIndex = Math.min(selectedIndex, Math.max(0, places.length - 1));
+  const controlled=places.findIndex(p=>p.place.id===selectedId);
+  const activeIndex = controlled>=0?controlled:Math.min(selectedIndex, Math.max(0, places.length - 1));
   const selected = places[activeIndex];
 
   function selectStop(index: number) {
-    setSelectedIndex(index);
+    setSelectedIndex(index);onSelect?.(places[index].place.id);
   }
 
   function zoomBy(amount: number) {
@@ -211,7 +196,7 @@ export default function TripRouteMap({ itinerary, showDirections = false, fullPa
   }
 
   return (
-    <section className={fullPage ? "trip-route-map trip-route-map--full-page" : "trip-route-map"} aria-labelledby="trip-map-title">
+    <section className={`trip-route-map${fullPage?" trip-route-map--full-page":""}${workspace?" trip-route-map--workspace":""}`} aria-labelledby="trip-map-title">
       <div className="trip-map-heading">
         <div><p className="section-overline">{eyebrow}</p><h4 id="trip-map-title">{title}</h4></div>
         {!fullPage && <Link className="trip-map-full-page-link" to="/locations">Open full locations map</Link>}
@@ -231,6 +216,7 @@ export default function TripRouteMap({ itinerary, showDirections = false, fullPa
           <div className="trip-map-tiles" aria-hidden="true">
             {tiles.map((tile) => <img key={tile.key} src={tile.src} alt="" draggable={false} onLoad={() => setMapReady(true)} onError={() => { setTilesFailed(true); setMapReady(true); }} style={{ left: tile.left, top: tile.top }} />)}
           </div>
+          <svg className="planner-route-lines" width="100%" height="100%" aria-hidden="true"><polyline fill="none" stroke="#c8755e" strokeWidth="3" strokeDasharray="8 6" points={places.map(({point})=>{const w=toWorld(point,view.zoom);return `${w.x-centerWorld.x+viewport.width/2},${w.y-centerWorld.y+viewport.height/2}`;}).join(" ")} /></svg>
           {places.map(({ place, index, point, kind }) => {
             const world = toWorld(point, view.zoom);
             const x = world.x - centerWorld.x + viewport.width / 2;
@@ -248,9 +234,9 @@ export default function TripRouteMap({ itinerary, showDirections = false, fullPa
             ><PlaceEmoji kind={kind} /><span className="sr-only">{place.name}</span></button>;
           })}
           <div className="trip-map-controls" aria-label="Map controls">
-            <button className="trip-map-control" type="button" onClick={() => zoomBy(1)} aria-label="Zoom in"><Plus size={17} /></button>
-            <button className="trip-map-control" type="button" onClick={() => zoomBy(-1)} aria-label="Zoom out"><Minus size={17} /></button>
-            <button className="trip-map-control" type="button" onClick={resetView} aria-label="Reset map view"><Compass size={16} /></button>
+            <button className="trip-map-control" type="button" onClick={() => zoomBy(1)} title="Zoom in" aria-label="Zoom in"><Plus size={17} /></button>
+            <button className="trip-map-control" type="button" onClick={() => zoomBy(-1)} title="Zoom out" aria-label="Zoom out"><Minus size={17} /></button>
+            <button className="trip-map-control" type="button" onClick={resetView} title="Fit Sri Lanka" aria-label="Reset map view"><Compass size={16} /></button>
           </div>
           {!mapReady && <div className="trip-map-loading" role="status"><span />Loading Sri Lanka street map…</div>}
           {tilesFailed && <div className="trip-map-error" role="status">Some map tiles could not load. Check your connection to view the full street map.</div>}

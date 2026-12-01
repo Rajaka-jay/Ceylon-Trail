@@ -11,6 +11,7 @@ import SavedSyncStatus from "./components/SavedSyncStatus";
 import "./trips.css";
 import ContentBoundary from "./components/ContentBoundary";
 import "./content-admin.css";
+import "./planner-workspace.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -144,3 +144,8 @@ The first milestone adds SavedPlace, PreparationProgress, Trip, TripPreference, 
 Trip routes are `/trips`, `/trips/new`, `/trips/:id`. Reuse the existing map and theme. Guest favorites and drafts require explicit account import; retain account-isolated caches and pending saved-place changes. Label all generated times as estimates. Never imply road routing, live schedules, bookings or opening-hour validation has been implemented.
 
 Use `tests/trips.test.cjs`, frontend `tests/travel-data.test.cjs`, and optional isolated `tests/migrations.test.cjs` alongside the original content test. Document actual production deployment verification separately. AI, payment/booking and collaboration implementation must wait until this foundation is verified.
+
+
+## Full viewport planner · 2026-12-02
+
+The homepage planner is now PlannerWorkspace: fixed 100dvh shell, stationary map, separately scrollable preferences and itinerary, mobile Overview/Map/Itinerary navigation, body scroll lock, Escape/focus trap and browser fullscreen fallback. Reuses TripRouteMap with controlled selection, Lucide category markers and dashed sequence lines (not road routing). Day filters affect both map/list; add/remove/reorder and saved hearts work. Device sketch export/save and handoff to existing private trip creation remain. No backend or dependency changes. Costs, weather, sharing, optimization and activity locking remain in later/private-editor flows; the workspace does not invent them.
