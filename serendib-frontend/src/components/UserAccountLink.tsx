@@ -11,5 +11,5 @@ export default function UserAccountLink() {
     window.addEventListener("storage", update);
     return () => { window.removeEventListener(USER_SESSION_EVENT, update); window.removeEventListener("storage", update); };
   }, []);
-  return <Link className="user-account-link" to="/account"><UserRound size={16} /><span>{signedIn ? "My account" : "Sign in"}</span></Link>;
+  return <Link className="user-account-link" aria-label={signedIn ? "My account" : "Sign in"} to="/account"><UserRound size={16} /><span>{signedIn ? "My account" : "Sign in"}</span></Link>;
 }

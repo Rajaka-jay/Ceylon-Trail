@@ -178,19 +178,19 @@ function HomePage() {
   return (
     <div className="trail-app">
       <div className="site-scroll-progress" aria-hidden="true" style={{ transform: `scaleX(${scrollProgress})` }} />
-      <div className="announcement"><span className="announcement-dot" /> A little island with a lot of ways to get lost <span className="announcement-sep">·</span> Find your own way in <ArrowRight size={13} /></div>
+      <div className="announcement"><span className="announcement-dot" /><span className="announcement-primary">A little island with a lot of ways to get lost</span><span className="announcement-secondary"><span className="announcement-sep">·</span> Find your own way in <ArrowRight size={13} /></span></div>
       <header className="trail-header">
         <Link to="/" className="trail-brand" aria-label="Ceylon Trail home"><BrandMark className="brand-emblem" /><span><b>CEYLON TRAIL</b><small>THE ISLAND, WELL FOUND</small></span></Link>
-        <button className="mobile-menu-trigger" type="button" aria-label="Open menu" onClick={() => setMobileOpen(!mobileOpen)}>{mobileOpen ? <X /> : <Menu />}</button>
-        <nav className={mobileOpen ? "trail-nav is-open" : "trail-nav"} aria-label="Main navigation">
-          <button type="button" onClick={() => { setMobileOpen(false); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}>Places</button><Link to="/locations" onClick={() => setMobileOpen(false)}>Locations</Link><button type="button" onClick={() => { setMobileOpen(false); document.getElementById("journeys")?.scrollIntoView({ behavior: "smooth" }); }}>Journeys</button><Link to="/experiences" onClick={() => setMobileOpen(false)}>Experiences</Link><Link to="/travel-desk" onClick={() => setMobileOpen(false)}>Travel desk</Link><button type="button" onClick={() => { setMobileOpen(false); document.getElementById("planner")?.scrollIntoView({ behavior: "smooth" }); }}>Trip planner</button><button type="button" onClick={() => { setMobileOpen(false); document.getElementById("field-notes")?.scrollIntoView({ behavior: "smooth" }); }}>Field notes</button>
+        <button className="mobile-menu-trigger" type="button" aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"} aria-expanded={mobileOpen} aria-controls="home-navigation" onClick={() => setMobileOpen(!mobileOpen)}>{mobileOpen ? <X /> : <Menu />}</button>
+        <nav id="home-navigation" className={mobileOpen ? "trail-nav is-open" : "trail-nav"} aria-label="Main navigation">
+          <button type="button" onClick={() => { setMobileOpen(false); document.getElementById("discover")?.scrollIntoView({ behavior: "smooth" }); }}>Places</button><Link to="/locations" onClick={() => setMobileOpen(false)}>Locations</Link><button type="button" onClick={() => { setMobileOpen(false); document.getElementById("journeys")?.scrollIntoView({ behavior: "smooth" }); }}>Journeys</button><Link to="/experiences" onClick={() => setMobileOpen(false)}>Experiences</Link><Link to="/travel-desk" onClick={() => setMobileOpen(false)}>Travel desk</Link><button type="button" onClick={() => { setMobileOpen(false); setShowPlanner(true); }}>Plan my trip</button><button type="button" onClick={() => { setMobileOpen(false); document.getElementById("field-notes")?.scrollIntoView({ behavior: "smooth" }); }}>Field notes</button>
         </nav>
-        <div className="trail-header-actions"><UserAccountLink /><button className="saved-shortcut" onClick={() => navigate("/saved")}><Bookmark size={15} /> Saved <span>{favorites.length}</span></button><button className="plan-top-button" onClick={() => { setShowPlanner(true); setMobileOpen(false); }}>Plan my trip <ArrowRight size={15} /></button></div>
+        <div className="trail-header-actions"><UserAccountLink /><button className="saved-shortcut" aria-label={`Saved places (${favorites.length})`} onClick={() => navigate("/saved")}><Bookmark size={19} /><span className="saved-label">Saved</span><span className="saved-count">{favorites.length}</span></button><button className="plan-top-button" onClick={() => { setShowPlanner(true); setMobileOpen(false); }}>Plan my trip <ArrowRight size={15} /></button></div>
       </header>
 
       <main id="top">
         <section className="trail-hero">
-          <img className="hero-photo" src="https://images.unsplash.com/photo-1546708973-b339540b5162?auto=format&fit=crop&w=2200&q=90" alt="A coastal resort and palm-lined beach in Sri Lanka" />
+          <img className="hero-photo" src={`${import.meta.env.BASE_URL}images/sigiriya-hero.webp`} alt="Sigiriya rock rising above the forest, seen from Pidurangala in Sri Lanka" width="1920" height="1440" fetchPriority="high" />
           <div className="hero-shade" />
           <div className="hero-copy">
             <p className="hero-kicker"><span /> SRI LANKA · 6°N 80°E</p>
@@ -204,7 +204,8 @@ function HomePage() {
             </form>
             <div className="hero-notes"><span><Check size={14} /> Made for curious travellers</span><span>Scroll to wander <ArrowDown size={13} /></span></div>
           </div>
-          <div className="hero-caption"><span>01 / 04</span><span>SOUTH COAST · SRI LANKA</span></div>
+          <div className="hero-caption"><span>01 / 04</span><span>SIGIRIYA · SRI LANKA</span></div>
+          <div className="hero-photo-credit">Photo: Kavish malaka · Wikimedia Commons · CC BY-SA 4.0</div>
           <div className="hero-stamp"><Compass size={20} /><span>GOOD PLACES.<br />GOOD PACE.</span></div>
         </section>
 

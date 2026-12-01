@@ -5,6 +5,7 @@ import "./index.css";
 import "./visual-polish.css";
 import "./user-access.css";
 import "./admin-dashboard.css";
+import "./mobile-layout.css";
 import App from "./App";
 
 createRoot(document.getElementById("root")!).render(

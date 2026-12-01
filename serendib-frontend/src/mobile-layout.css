@@ -1,0 +1,71 @@
+/* Responsive refinements shared by the home and inner-page headers. */
+.announcement-primary { min-width:0; }
+.announcement-secondary { display:inline-flex; align-items:center; gap:9px; }
+.announcement-dot { flex-shrink:0; }
+.saved-shortcut .saved-label { display:inline; width:auto; height:auto; background:none; border-radius:0; font:inherit; }
+.user-account-link,.trail-brand,.brand { white-space:nowrap; }
+.trail-header-actions,.header-actions { flex-shrink:0; }
+.trail-hero { min-height:min(750px,calc(100svh - 108px)); }
+.hero-shade { background:linear-gradient(to bottom,rgba(8,15,38,.45),rgba(8,15,38,.15) 40%,rgba(8,15,38,.7)),linear-gradient(90deg,rgba(15,17,54,.52),transparent); }
+.hero-kicker { color:#c6f3ed; font-size:12px; }
+.hero-kicker span { background:currentColor; }
+.hero-subcopy { color:#fff; text-shadow:0 1px 8px #0006; }
+.hero-photo-credit { position:absolute; bottom:9px; left:20px; max-width:calc(100% - 40px); color:#fff; font:10px/1.4 var(--sans); }
+@media (max-width:1200px) {
+  .trail-header { gap:8px; padding-inline:20px; }
+  .mobile-menu-trigger { display:grid; place-items:center; margin-left:auto; width:44px; height:44px; padding:10px; flex:none; }
+  .trail-nav { position:absolute; inset:76px 0 auto; display:none; flex-direction:column; align-items:stretch; gap:0; padding:8px 20px 16px; max-height:calc(100svh - 76px); overflow-y:auto; border-bottom:1px solid var(--line); background:var(--paper); box-shadow:0 14px 24px #132b2412; }
+  .trail-nav.is-open { display:flex; }
+  .trail-nav a,.trail-nav button { display:flex; align-items:center; min-height:44px; padding:12px 6px; text-align:left; border-bottom:1px solid var(--line); font-size:14px; }
+}
+@media (max-width:650px) {
+  .announcement { height:32px; min-height:32px; padding:0 16px; gap:8px; font-size:12px; letter-spacing:0; }
+  .announcement-primary { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .announcement-secondary { display:none; }
+  .trail-header,.site-header { height:68px; min-height:68px; padding:0 16px; gap:4px; }
+  .trail-brand,.site-header .brand { gap:8px; min-width:0; flex-shrink:1; }
+  .trail-brand>span,.site-header .brand>span { min-width:0; }
+  .trail-brand b { font:700 12px/1.15 var(--mono); letter-spacing:.025em; white-space:nowrap; }
+  .site-header .brand strong { font-size:16px; line-height:1.15; }
+  .brand-emblem,.site-header .brand-mark { width:34px; height:34px; flex:0 0 34px; }
+  .trail-brand small,.site-header .brand small { font-size:8px; white-space:nowrap; }
+  .trail-header-actions,.site-header .header-actions { gap:2px; margin:0; }
+  .trail-header .plan-top-button { display:none; }
+  .mobile-menu-trigger,.site-header .mobile-nav-toggle { display:grid; place-items:center; width:44px; height:44px; min-width:44px; margin:0 0 0 auto; padding:10px; flex:none; }
+  .trail-nav { top:68px; max-height:calc(100svh - 68px); }
+  .site-header .main-nav.is-open { top:68px; max-height:calc(100svh - 68px); overflow-y:auto; padding-inline:20px; }
+  .site-header .main-nav.is-open a { min-height:44px; }
+  .user-account-link,.saved-shortcut,.header-actions .icon-button { position:relative; display:flex; align-items:center; justify-content:center; width:44px; height:44px; min-width:44px; padding:10px; }
+  .user-account-link span,.saved-shortcut .saved-label { display:none; }
+  .user-account-link svg,.saved-shortcut svg { width:21px; height:21px; flex:none; }
+  .saved-shortcut .saved-count { position:absolute; top:1px; right:0; min-width:18px; height:18px; padding:0 3px; color:var(--ink); background:var(--surface); font:11px/1 var(--sans); }
+  .trail-hero { min-height:calc(100svh - 100px); align-items:flex-end; }
+  .hero-photo { object-position:58% center; }
+  .hero-shade { background:linear-gradient(to bottom,rgba(8,15,38,.45),rgba(8,15,38,.15) 40%,rgba(8,15,38,.85)),linear-gradient(90deg,rgba(15,17,54,.35),transparent); }
+  .hero-copy { width:calc(100% - 40px); margin:0 20px; padding:40px 0 100px; }
+  .hero-copy h1 { font-size:clamp(2.5rem,11vw,3.5rem); line-height:1; letter-spacing:-.045em; margin:18px 0; }
+  .hero-kicker { font-size:12px; letter-spacing:.1em; }
+  .hero-subcopy { max-width:36ch; font-size:16px; line-height:1.65; }
+  .hero-stamp { display:none; }
+  .hero-searchbox { display:grid; grid-template-columns:24px minmax(0,1fr); gap:10px; width:100%; margin-top:24px; padding:16px; }
+  .hero-searchbox>svg { width:21px; height:21px; }
+  .hero-searchbox .search-field { min-width:0; }
+  .hero-searchbox .search-field label { font-size:12px; }
+  .hero-searchbox .search-field input { width:100%; min-width:0; min-height:44px; font-size:16px; }
+  .hero-searchbox>button { grid-column:1 / -1; width:100%; min-height:48px; justify-content:center; padding:12px; font-size:13px; }
+  .hero-searchbox .search-suggestions { top:82px; left:0; width:100%; z-index:5; max-height:240px; overflow-y:auto; }
+  .hero-searchbox .search-suggestions button { min-height:48px; font-size:14px; }
+  .hero-notes { font-size:12px; line-height:1.5; }
+  .hero-notes>span:last-child { display:none; }
+  .hero-caption { right:20px; bottom:40px; max-width:calc(100% - 40px); font-size:12px; letter-spacing:.04em; }
+  .hero-photo-credit { left:20px; bottom:12px; font-size:10px; }
+}
+@media (max-width:480px) {
+  .trail-brand small,.site-header .brand small { display:none; }
+}
+@media (max-width:360px) {
+  .trail-header,.site-header { padding-inline:12px; }
+  .trail-brand b { font-size:11px; }
+  .site-header .brand strong { font-size:14px; }
+  .trail-brand,.site-header .brand { gap:5px; }
+}
