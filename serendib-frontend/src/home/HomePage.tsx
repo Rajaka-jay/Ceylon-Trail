@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Bookmark, Compass, MapPin } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import BrandMark from '../components/BrandMark';
@@ -6,18 +6,17 @@ import PlannerWorkspace from '../components/PlannerWorkspace';
 import { places, type Place } from '../data/travelPlaces';
 import { experienceItems, journeys, pageSettings } from '../data/siteContent';
 import { guides } from '../data/guides';
-import { PLAN_CHANGED, savePlannerRoute } from '../domain/plannerSketch';
+import { PLAN_CHANGED } from '../domain/plannerSketch';
 import { useSavedPlaces } from '../hooks/useSavedPlaces';
 import { toggleSavedPlace } from '../api/savedPlaces';
 import CinematicHero from './CinematicHero';
 import CinematicNavigation from './CinematicNavigation';
 import DestinationStoryLink from './DestinationStoryLink';
 import { ExperienceGallery, JourneyChapters } from './JourneyChapters';
-import { useGraphics, useVisible } from './graphics';
+import { useReducedMotion } from './graphics';
 import { destinationPhoto, imagePath } from './sceneData';
 import './living.css';
 
-const IslandExplorer = lazy(() => import('./IslandExplorer'));
 
 function readRoute(): number[] {
   try { return JSON.parse(localStorage.getItem('ceylon-trail-plan') ?? '[]') as number[]; }
@@ -63,22 +62,11 @@ export default function HomePage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { ids } = useSavedPlaces();
-  const { quality, reduced, preference, choose, software } = useGraphics();
-  const [paused, setPaused] = useState(false);
+  const reduced = useReducedMotion();
   const [planned, setPlanned] = useState(readRoute);
   const [planner, setPlanner] = useState(() => new URLSearchParams(location.search).get('planner') === '1');
-  const atlas = useRef<HTMLDivElement>(null);
-  const atlasVisible = useVisible(atlas, '850px');
-  const [atlasLoaded, setAtlasLoaded] = useState(false);
   const progress = useRef<HTMLDivElement>(null);
-  const playing = !paused && !reduced;
-  const section = new URLSearchParams(location.search).get('section');
-
-  useEffect(() => {
-    if (!atlasVisible && section !== 'discover' && 'IntersectionObserver' in window) return;
-    const frame = requestAnimationFrame(() => setAtlasLoaded(true));
-    return () => cancelAnimationFrame(frame);
-  }, [atlasVisible, section]);
+  const playing = !reduced;
 
   useEffect(() => {
     const sync = () => setPlanned(readRoute());
@@ -108,25 +96,13 @@ export default function HomePage() {
     return () => window.removeEventListener('scroll', update);
   }, []);
 
-  function addToRoute(id: number) {
-    const current = readRoute();
-    if (!current.includes(id)) savePlannerRoute([...current, id]);
-    setPlanner(true);
-  }
-
   return <div className="living-trail" data-playing={playing}>
     <div className="living-progress" ref={progress} aria-hidden="true" />
     <CinematicNavigation count={ids.length} onPlan={() => setPlanner(true)} playing={playing} />
     <main id="top">
-      <CinematicHero home={home} places={places} quality={quality} reduced={reduced} preference={preference} choose={choose} software={software}
-        playing={playing} togglePlaying={() => setPaused(!paused)} />
-      <div id="discover" ref={atlas}>
-        {atlasLoaded ? <Suspense fallback={<div className="atlas-loading" role="status">Opening the island atlas…</div>}>
-          <IslandExplorer places={places} saved={ids} toggleSave={toggleSavedPlace} addToRoute={addToRoute} quality={quality} playing={playing} />
-        </Suspense> : <div className="atlas-loading" />}
-      </div>
+      <CinematicHero home={home} places={places} reduced={reduced} />
+      <div id="discover"><DestinationShowcase saved={ids} /></div>
       <JourneyChapters places={places} playing={playing} />
-      <DestinationShowcase saved={ids} />
       <ExperienceGallery items={experienceItems} places={places} />
       {journeys.length > 0 && <section className="living-editorial" id="journeys">
         <div className="living-section-head"><div><p className="trail-eyebrow">Suggested routes</p><h2>Journeys, <em>taking shape.</em></h2></div></div>

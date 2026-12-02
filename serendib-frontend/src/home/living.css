@@ -441,3 +441,56 @@ body:has(.living-trail) .global-search-trigger { display: none; }
   animation: opening-dust 1.8s ease both;
 }
 @keyframes opening-dust { to { transform: translateY(-14px); opacity: .28; } }
+
+/* Restore the established Ceylon Trail palette. Photo surfaces retain light text. */
+.living-trail {
+  --night: var(--surface); --night-deep: var(--paper); --night-ink: var(--ink);
+  --shell: var(--ink); --shell-soft: var(--muted); --brass: var(--terracotta);
+  --border-light: var(--line);
+}
+.living-trail :is(a,button,select,input):focus-visible,.trail-search-dialog :is(a,button,select,input):focus-visible { outline-color:var(--terracotta); }
+.living-trail .living-header,.living-trail .living-header.is-compact {
+  background:var(--paper); color:var(--ink); border-color:var(--line); box-shadow:0 8px 30px rgba(27,31,59,.08);
+}
+.living-trail .living-header .living-brand,.living-trail .living-header :is(.living-nav,.living-header-actions)>:is(a,button) { color:var(--ink); }
+.living-trail .living-header .living-plan { background:var(--green); color:var(--paper); }
+.living-trail .living-header .living-plan:hover { background:var(--ink); }
+.living-trail .living-header .living-nav.is-open { background:var(--paper); border-color:var(--line); }
+.living-hero { background:var(--ink); color:var(--paper); }
+.living-art { background:var(--ink); }
+.living-shade { background:linear-gradient(90deg,rgba(27,31,59,.86),rgba(27,31,59,.45) 55%,rgba(27,31,59,.15)),linear-gradient(0deg,rgba(27,31,59,.6),transparent 60%); }
+.living-copy h1,.living-copy>p:not(.living-kicker),.living-caption :is(a,.scene-search-link),.living-caption small { color:#fafbff; }
+.living-copy h1 em { color:var(--gold)!important; }
+.living-copy .living-kicker,.living-caption { color:var(--gold); border-color:var(--gold); }
+.living-kicker>span { background:var(--gold); }
+.living-primary { background:var(--green); color:#fafbff; border-color:var(--green); }
+.living-primary:hover { background:var(--ink); }
+.living-secondary { background:rgba(27,31,59,.45); color:#fafbff; border-color:rgba(250,251,255,.5); }
+.living-secondary:hover,.living-dock button:hover { background:var(--green); }
+.living-dock { grid-template-columns:1fr auto; color:#fafbff; border-color:rgba(250,251,255,.35); }
+.living-dock button,.scene-choice select { background:rgba(27,31,59,.85); color:#fafbff; border-color:rgba(250,251,255,.35); }
+.living-scroll svg { color:var(--gold); }
+.living-chapter,.living-chapter:nth-child(even) { background:var(--surface); }
+.chapter-photo:after,.living-chapter:nth-child(even) .chapter-photo:after { background:none; }
+.chapter-places button,.showcase-filters button { border-color:var(--line); }
+.chapter-places button[aria-pressed="true"],.showcase-filters button[aria-pressed="true"] { background:var(--green); color:var(--paper); }
+.chapter-destination { color:var(--muted); }
+.living-section-head>a,.chapter-destination a { color:var(--terracotta); }
+.showcase-more { background:var(--surface); border-color:var(--line); }
+.trail-showcase-card { background:var(--ink); border-color:var(--line); }
+.trail-showcase-card small { color:var(--gold); }
+.trail-showcase-card button { background:rgba(27,31,59,.8); color:#fafbff; }
+.trail-showcase-card button[aria-pressed="true"] { background:var(--green); color:#fafbff; }
+.living-experiences,.living-finale { --shell:#fafbff; --shell-soft:#e4e8f5; --brass:var(--gold); background:var(--ink); }
+.living-experiences::after,.living-finale::after { background:linear-gradient(90deg,rgba(27,31,59,.9),rgba(27,31,59,.5)); }
+.experience-spotlight p { color:#e4e8f5; }
+.experience-carousel-controls button { background:rgba(27,31,59,.85); border-color:rgba(250,251,255,.35); }
+.experience-rail button[aria-pressed="true"] { color:var(--ink); background:var(--gold); }
+.living-footer nav a,.living-footer>small { color:var(--muted); }
+.trail-search-dialog { background:var(--paper); color:var(--ink); border-color:var(--line); }
+.trail-search-input { background:var(--surface); border-color:var(--line); }
+.trail-search-input input,.trail-search-input button { color:var(--ink); }
+.search-history button { background:var(--surface); color:var(--ink); border-color:var(--line); }
+@media(max-width:600px) { .living-dock { grid-template-columns:1fr; } }
+.trail-search-results a { background:var(--surface); color:var(--ink); }
+.trail-search-results a:is(:hover,[aria-selected="true"]) { background:var(--paper); border-color:var(--terracotta); }
