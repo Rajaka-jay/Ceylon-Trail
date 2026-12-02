@@ -1,3 +1,4 @@
+import type { StartPoint } from '../domain/plannerInputs';
 import { API_URL } from './config';
 import { getUserSession,logoutUser } from './userAuth';
 export type TripPreference={pace:'relaxed'|'balanced'|'fast-paced';budgetLevel:'backpacker'|'mid-range'|'comfort';currency:string;travelerCount:number;interests:string[];arrivalAirport:'CMB';departureAirport:'CMB';notes:string};
@@ -6,7 +7,7 @@ export type TripDay={id:string;dayNumber:number;date:string|null;title:string;no
 export type TripConflict={code:string;dayId:string;itemId?:string;message:string;resolution:string;severity:'error'|'warning'};
 export type Trip={id:string;name:string;startDate:string|null;durationDays:number;status:string;revision:number;updatedAt:string;preference:TripPreference;itinerary:{id:string;days:TripDay[];status:string};conflicts:TripConflict[]};
 export type TripSummary=Pick<Trip,'id'|'name'|'startDate'|'durationDays'|'status'|'revision'|'updatedAt'>;
-export type CreateTrip={clientId?:string;days?:TripDay[];name:string;startDate:string|null;durationDays:number;preference:TripPreference;destinationIds:number[]};
+export type CreateTrip={startPoint?:StartPoint;clientId?:string;days?:TripDay[];name:string;startDate:string|null;durationDays:number;preference:TripPreference;destinationIds:number[]};
 export class TravelApiError extends Error{status:number;constructor(message:string,status:number){super(message);this.status=status;}}
 export async function travelerRequest<T>(path:string,method='GET',body?:unknown):Promise<T>{
  const session=getUserSession();if(!session)throw new TravelApiError('Sign in to synchronize your travel plans.',401);

@@ -35,6 +35,12 @@ jobs:
         working-directory: serendib-frontend
         run: npm ci
 
+      - name: Check frontend
+        working-directory: serendib-frontend
+        run: |
+          npm run lint
+          npm test
+
       - name: Build frontend
         working-directory: serendib-frontend
         env:

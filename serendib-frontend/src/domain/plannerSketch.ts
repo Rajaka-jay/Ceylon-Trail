@@ -1,7 +1,8 @@
+import type { StartPoint } from './plannerInputs';
 import type { CreateTrip } from '../api/trips';
 import { getUserSession } from '../api/userAuth';
 export type PlannerSketch = {
-  version: 1; title: string; days: number;
+  startPoint?: StartPoint; version: 1; title: string; days: number;
   pace: 'Relaxed' | 'Balanced' | 'Fast-paced';
   budget: 'Backpacker' | 'Mid-range' | 'Comfort';
   travelers: 'Solo' | 'Couple' | 'Family' | 'Group';
@@ -19,7 +20,9 @@ export function readPlannerSketch(): PlannerSketch | null {
       !['Solo', 'Couple', 'Family', 'Group'].includes(value.travelers) ||
       !Array.isArray(value.interests) || value.interests.length > 30 || !value.interests.every((i: unknown) => typeof i === 'string' && i.length <= 80) ||
       !Array.isArray(value.destinationIds) || value.destinationIds.length > 100 || !value.destinationIds.every((id: unknown) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)) return null;
-    return { version: 1, title: value.title, days: value.days, pace: value.pace, budget: value.budget,
+    const raw=value.startPoint;
+    const startPoint:StartPoint|null=raw&&typeof raw.name==='string'&&raw.name.length<=120&&(raw.destinationId===null||(Number.isSafeInteger(raw.destinationId)&&raw.destinationId>0))&&(raw.latitude===null||(Number.isFinite(raw.latitude)&&Math.abs(raw.latitude)<=90))&&(raw.longitude===null||(Number.isFinite(raw.longitude)&&Math.abs(raw.longitude)<=180))?{name:raw.name,destinationId:raw.destinationId,latitude:raw.latitude,longitude:raw.longitude}:null;
+    return { ...(startPoint?{startPoint}:{}), version: 1, title: value.title, days: value.days, pace: value.pace, budget: value.budget,
       travelers: value.travelers, interests: [...new Set<string>(value.interests)], destinationIds: [...new Set<number>(value.destinationIds)] };
   } catch { return null; }
 }
@@ -35,7 +38,7 @@ export function plannerTripInput(validIds: number[]): CreateTrip {
   else try { const value: unknown = JSON.parse(localStorage.getItem('ceylon-trail-plan') ?? '[]'); if (Array.isArray(value)) ids = value.filter(Number.isSafeInteger); } catch { /* No legacy pins */ }
   return {
     name: sketch && sketch.title.trim().length >= 2 ? sketch.title.trim() : 'My Sri Lanka journey',
-    durationDays: sketch?.days ?? 7, startDate: null,
+    durationDays: sketch?.days ?? 7, startDate: null, ...(sketch?.startPoint?{startPoint:sketch.startPoint}:{}),
     destinationIds: [...new Set(ids)].filter(id => validIds.includes(id)),
     preference: {
       pace: (sketch?.pace.toLowerCase() ?? 'balanced') as CreateTrip['preference']['pace'],

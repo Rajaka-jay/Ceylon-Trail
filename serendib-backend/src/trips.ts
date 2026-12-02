@@ -32,7 +32,9 @@ router.post('/trips',async(req,res)=>{try{
   if(await tx.trip.count({where:{ownerId:owner(req),deletedAt:null}})>=200)throw new TripError(409,'You have reached 200 active trips. Archive one before adding another.');
   const ids=[...new Set(input.destinationIds)];let selected=await tx.destination.findMany({where:ids.length?{id:{in:ids}}:{},orderBy:{id:'asc'},take:30});if(ids.length&&selected.length!==ids.length)throw new TripError(400,'A selected destination is no longer available. Refresh the guide and choose again.');
   if(!ids.length&&input.preference.interests.length){const matches=selected.filter(p=>[...p.tags,p.categoryId.toString(),p.bestFor].some(tag=>input.preference.interests.some(i=>tag.toLowerCase().includes(i.toLowerCase()))));if(matches.length)selected=matches;}
-  const days=input.days??generatePlan(selected,input.durationDays,input.startDate,input.preference.pace);
+  let start=input.startPoint?{id:-1,name:input.startPoint.name,latitude:input.startPoint.latitude,longitude:input.startPoint.longitude,region:'Sri Lanka'}:undefined;
+  if(input.startPoint?.destinationId){const origin=await tx.destination.findUnique({where:{id:input.startPoint.destinationId}});if(!origin)throw new TripError(400,'The starting destination is no longer available. Refresh the guide.');start=origin;}
+  const days=input.days??generatePlan(selected,input.durationDays,input.startDate,input.preference.pace,start);
   if(input.days){
     if(days.length!==input.durationDays||days.some((d,i)=>d.dayNumber!==i+1||d.date!==(input.startDate?addDays(input.startDate,i):null)))throw new TripError(400,'Draft dates do not match the trip.');
     if(days.some(d=>d.items.some(i=>i.locked)))throw new TripError(400,'Save the draft before locking activities.');

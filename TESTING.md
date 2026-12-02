@@ -17,3 +17,5 @@ Planner handoff: seven frontend tests pass, including metadata persistence, iden
 - Headless Chromium used the production frontend build and a captured response from the live public content API. Desktop checks covered all eight landscapes, pause, graphics override, keyword search, history navigation, 3D and 2D atlas, bookmark action, planner handoff and destination-card navigation.
 - Mobile checks covered 320 px and 600 px with WebGL disabled and 390 px with reduced motion. Each showed the photo hero and 2D atlas, had no horizontal overflow, and supported mobile navigation.
 - Render timing was sampled in headless Chromium with a two-vCPU limit and software WebGL. That environment uses Low automatically. Forcing the 3D renderer on it was visibly slower. Hardware GPU frame rates and live authenticated writes were outside this verification.
+
+Planner input release: `cd serendib-frontend && npm ci && npm run lint && npm test && npm run build` (12 tests). `cd serendib-backend && npx prisma generate && npm run build && node --test tests/content.test.cjs tests/trips.test.cjs` (9 tests). See docs/planner-inputs-and-origin.md for QA scope and remaining limitations.

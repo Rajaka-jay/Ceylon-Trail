@@ -1,3 +1,5 @@
 # API documentation
 
 Base: https://ceylon-trail.vercel.app/api. See architecture.md for complete existing route tables. Public: /content, /destinations, /destinations/:id, /categories, /health. Auth: /auth/register, /auth/user/login, /auth/me, /auth/login (admin), /auth/admin/me. Admin /admin/content/:kind GET/POST and /:id PUT/DELETE use requireAdmin; kind is destinations/categories/guides/experiences/journeys/settings. Activity is read-only. Private /trips and /me/saved-places use traveler identity and ownership. New global search reads the hydrated public content snapshot; it adds no public account/trip search endpoint. Unknown map coordinates are omitted, never inferred. No endpoint changes in this increment.
+
+`POST /trips` optionally accepts `startPoint: {name, destinationId: number|null, latitude: number|null, longitude: number|null}`. Coordinates are range-validated; a linked destination ID is checked and its stored name/coordinates take precedence. New forms require a start; older API clients retain airport-origin behavior. The generated first day/item records the start using existing itinerary columns. No migration or new endpoint.
